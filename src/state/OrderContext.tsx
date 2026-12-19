@@ -1,0 +1,234 @@
+// Order state for the customer flow: cart lines, table, customer form and last order.
+// Business rules live in src/domain; this module wires them to React and browser storage.
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useState,
+  type ReactNode,
+} from 'react';
+import restaurant from '../config/restaurant';
+import { cartReducer } from '../domain/cart';
+import { clampText, NAME_MAX, NOTES_MAX } from '../domain/customer';
+import { buildMenuIndex } from '../domain/menu';
+import { summarizeCart } from '../domain/pricing';
+import { CART_STORAGE_KEY, restoreCart, serializeCart } from '../domain/storage';
+import { resolveTable } from '../domain/table';
+import type { CartLine, CartSummary, MenuItem, RestaurantConfig, Selection } from '../domain/types';
+
+export const LAST_ORDER_STORAGE_KEY = 'clickeatery.lastOrder.v1';
+
+/** Raw phone input is kept as typed (validated at checkout), capped at this many characters. */
+export const PHONE_INPUT_MAX = 20;
+
+export interface CustomerForm {
+  name: string;
+  phone: string;
+  notes: string;
+}
+
+export interface LastOrder {
+  reference: string;
+  whatsappUrl: string;
+}
+
+export interface OrderContextValue {
+  config: RestaurantConfig;
+  menuIndex: Map<string, MenuItem>;
+  lines: CartLine[];
+  table: string | null;
+  summary: CartSummary;
+  customer: CustomerForm;
+  setCustomer(patch: Partial<CustomerForm>): void;
+  lastOrder: LastOrder | null;
+  setLastOrder(order: LastOrder | null): void;
+  addItem(itemId: string, selection: Selection): void;
+  increment(key: string): void;
+  decrement(key: string): void;
+  removeLine(key: string): void;
+  /** Total quantity of an item across all its cart lines. */
+  quantityForItem(itemId: string): number;
+  /** Clears the cart, the customer form and the last order (Req 7.6). */
+  resetOrder(): void;
+}
+
+const OrderContext = createContext<OrderContextValue | null>(null);
+
+const EMPTY_CUSTOMER: CustomerForm = { name: '', phone: '', notes: '' };
+
+function readStorage(kind: 'localStorage' | 'sessionStorage', key: string): string | null {
+  try {
+    return window[kind].getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(kind: 'localStorage' | 'sessionStorage', key: string, value: string | null) {
+  try {
+    if (value === null) window[kind].removeItem(key);
+    else window[kind].setItem(key, value);
+  } catch {
+    // Storage unavailable (private mode, quota). The app keeps working in memory.
+  }
+}
+
+function readUrlTable(): string | null {
+  try {
+    return new URLSearchParams(window.location.search).get('table');
+  } catch {
+    return null;
+  }
+}
+
+function parseLastOrder(raw: string | null): LastOrder | null {
+  if (raw === null) return null;
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (typeof value !== 'object' || value === null) return null;
+    const { reference, whatsappUrl } = value as Record<string, unknown>;
+    if (typeof reference !== 'string' || typeof whatsappUrl !== 'string') return null;
+    return { reference, whatsappUrl };
+  } catch {
+    return null;
+  }
+}
+
+/** Removes the `table` query parameter from the address bar, keeping path, other params and hash. */
+function removeTableFromUrl() {
+  try {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('table')) return;
+    url.searchParams.delete('table');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  } catch {
+    // Ignore: leaving the parameter in place is harmless.
+  }
+}
+
+export function OrderProvider({
+  children,
+  config = restaurant,
+  now = Date.now,
+}: {
+  children: ReactNode;
+  config?: RestaurantConfig;
+  now?: () => number;
+}) {
+  const menuIndex = useMemo(() => buildMenuIndex(config.menu), [config.menu]);
+
+  // Computed once on first render (Req 1.2, 1.3, 5.11 to 5.14).
+  const [initial] = useState(() => {
+    const restored = restoreCart(readStorage('localStorage', CART_STORAGE_KEY), now(), menuIndex);
+    return { lines: restored.lines, table: resolveTable(readUrlTable(), restored.table) };
+  });
+
+  const [lines, dispatch] = useReducer(cartReducer, initial.lines);
+  const [table] = useState(initial.table);
+  const [customer, setCustomerState] = useState<CustomerForm>(EMPTY_CUSTOMER);
+  const [lastOrder, setLastOrderState] = useState<LastOrder | null>(() =>
+    parseLastOrder(readStorage('sessionStorage', LAST_ORDER_STORAGE_KEY)),
+  );
+
+  useEffect(() => {
+    removeTableFromUrl();
+  }, []);
+
+  // Persist cart and table on change (Req 5.10).
+  useEffect(() => {
+    writeStorage('localStorage', CART_STORAGE_KEY, serializeCart(lines, table, now()));
+  }, [lines, table, now]);
+
+  useEffect(() => {
+    writeStorage(
+      'sessionStorage',
+      LAST_ORDER_STORAGE_KEY,
+      lastOrder === null ? null : JSON.stringify(lastOrder),
+    );
+  }, [lastOrder]);
+
+  const summary = useMemo(() => summarizeCart(lines, menuIndex), [lines, menuIndex]);
+
+  const setCustomer = useCallback((patch: Partial<CustomerForm>) => {
+    setCustomerState((prev) => ({
+      name: patch.name !== undefined ? clampText(patch.name, NAME_MAX) : prev.name,
+      phone: patch.phone !== undefined ? clampText(patch.phone, PHONE_INPUT_MAX) : prev.phone,
+      notes: patch.notes !== undefined ? clampText(patch.notes, NOTES_MAX) : prev.notes,
+    }));
+  }, []);
+
+  const setLastOrder = useCallback((order: LastOrder | null) => {
+    setLastOrderState(order === null ? null : { reference: order.reference, whatsappUrl: order.whatsappUrl });
+  }, []);
+
+  const addItem = useCallback(
+    (itemId: string, selection: Selection) => dispatch({ type: 'add', itemId, selection }),
+    [],
+  );
+  const increment = useCallback((key: string) => dispatch({ type: 'increment', key }), []);
+  const decrement = useCallback((key: string) => dispatch({ type: 'decrement', key }), []);
+  const removeLine = useCallback((key: string) => dispatch({ type: 'remove', key }), []);
+
+  const quantityForItem = useCallback(
+    (itemId: string) =>
+      lines.reduce((sum, line) => (line.itemId === itemId ? sum + line.quantity : sum), 0),
+    [lines],
+  );
+
+  const resetOrder = useCallback(() => {
+    dispatch({ type: 'clear' });
+    setCustomerState(EMPTY_CUSTOMER);
+    setLastOrderState(null);
+  }, []);
+
+  const value = useMemo<OrderContextValue>(
+    () => ({
+      config,
+      menuIndex,
+      lines,
+      table,
+      summary,
+      customer,
+      setCustomer,
+      lastOrder,
+      setLastOrder,
+      addItem,
+      increment,
+      decrement,
+      removeLine,
+      quantityForItem,
+      resetOrder,
+    }),
+    [
+      config,
+      menuIndex,
+      lines,
+      table,
+      summary,
+      customer,
+      setCustomer,
+      lastOrder,
+      setLastOrder,
+      addItem,
+      increment,
+      decrement,
+      removeLine,
+      quantityForItem,
+      resetOrder,
+    ],
+  );
+
+  return <OrderContext.Provider value={value}>{children}</OrderContext.Provider>;
+}
+
+export function useOrder(): OrderContextValue {
+  const value = useContext(OrderContext);
+  if (value === null) {
+    throw new Error('useOrder must be used inside <OrderProvider>.');
+  }
+  return value;
+}
