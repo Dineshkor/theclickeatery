@@ -18,8 +18,7 @@ export const restaurant: RestaurantConfig = {
   contactPhone: '8057093172',
   // Country code + number, digits only (Indian mobile 8800409053).
   whatsappNumber: '918800409053',
-  // Placeholder: replace with the real Vercel URL (or custom domain) after the first deploy.
-  siteUrl: 'https://clickeatery.vercel.app',
+  siteUrl: 'https://theclickeatery.vercel.app',
   currencySymbol: '₹',
   menu: [
     {
@@ -33,6 +32,7 @@ export const restaurant: RestaurantConfig = {
           description: 'Slow-simmered ripe tomato soup finished with cream, basil, and golden croutons.',
           image: '/images/menu/creamy-tomato.webp',
           dietary: 'veg',
+          customization: 'general',
           basePrice: 80,
         },
         {
@@ -58,6 +58,7 @@ export const restaurant: RestaurantConfig = {
           description: 'Seasonal cucumber, tomatoes, carrots, sweet corn, onions, and fresh lemon.',
           image: '/images/menu/assorted-vegetable-salad.webp',
           dietary: 'veg',
+          customization: 'salad',
           basePrice: 90,
         },
         {
@@ -67,6 +68,7 @@ export const restaurant: RestaurantConfig = {
           description: 'Hand-cut bowl of vibrant seasonal fruits tossed with fresh mint leaves.',
           image: '/images/menu/seasonal-fruit-salad.webp',
           dietary: 'veg',
+          customization: 'salad',
           basePrice: 200,
         },
         {
@@ -76,6 +78,7 @@ export const restaurant: RestaurantConfig = {
           description: 'Char-grilled herb chicken slices over crisp greens, cherry tomatoes, and vinaigrette.',
           image: '/images/menu/chicken-salad.webp',
           dietary: 'non-veg',
+          customization: 'salad',
           basePrice: 160,
         },
       ],
@@ -135,6 +138,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Classic hot potato fries dusted lightly with paprika and sea salt with ketchup.',
               image: '/images/menu/french-fries.webp',
               dietary: 'veg',
+              customization: 'general',
               basePrice: 120,
             },
             {
@@ -226,6 +230,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Golden battered fish fillets paired with hot fries, lemon, and tartar dip.',
               image: '/images/menu/fish-and-chips.webp',
               dietary: 'non-veg',
+              customization: 'general',
               basePrice: 350,
             },
             {
@@ -574,6 +579,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Freshly pulled espresso blended with silky steamed milk and latte art.',
               image: '/images/menu/latte.webp',
               dietary: 'veg',
+              customization: 'hot-drink',
               basePrice: 60,
             },
             {
@@ -583,6 +589,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Equal parts rich espresso, hot milk, and velvety cocoa-dusted milk foam.',
               image: '/images/menu/cappuccino.webp',
               dietary: 'veg',
+              customization: 'hot-drink',
               basePrice: 60,
             },
             {
@@ -592,6 +599,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Smooth double-shot espresso lengthened with hot water for a crisp brew.',
               image: '/images/menu/americano.webp',
               dietary: 'veg',
+              customization: 'hot-drink',
               basePrice: 30,
             },
             {
@@ -601,6 +609,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Concentrated aromatic shot of freshly roasted coffee with rich golden crema.',
               image: '/images/menu/espresso.webp',
               dietary: 'veg',
+              customization: 'hot-drink',
               basePrice: 30,
             },
             {
@@ -610,6 +619,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Classic Indian café-style frothy hot milk coffee lightly sweetened.',
               image: '/images/menu/instant-coffee.webp',
               dietary: 'veg',
+              customization: 'hot-drink',
               basePrice: 50,
             },
             {
@@ -619,6 +629,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Steaming thick cocoa drink topped with soft foam and dark chocolate drizzle.',
               image: '/images/menu/hot-chocolate.webp',
               dietary: 'veg',
+              customization: 'hot-drink',
               basePrice: 90,
             },
           ],
@@ -634,6 +645,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Strong milk tea simmered with crushed ginger, cardamom, clove, and cinnamon.',
               image: '/images/menu/masala-chai.webp',
               dietary: 'veg',
+              customization: 'hot-drink',
               basePrice: 50,
             },
             {
@@ -643,6 +655,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Clean single-steep amber black tea brewed light and aromatic.',
               image: '/images/menu/black-tea.webp',
               dietary: 'veg',
+              customization: 'hot-drink',
               basePrice: 30,
             },
             {
@@ -652,6 +665,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Golden brewed tea brightened with fresh squeezed lemon juice.',
               image: '/images/menu/lemon-tea.webp',
               dietary: 'veg',
+              customization: 'hot-drink',
               basePrice: 50,
             },
             {
@@ -661,6 +675,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Fragrant infusion steeped with fresh green mountain mint leaves.',
               image: '/images/menu/mint-tea.webp',
               dietary: 'veg',
+              customization: 'hot-drink',
               basePrice: 30,
             },
             {
@@ -670,6 +685,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Delicate pale-green tea steeped carefully for smooth botanical notes.',
               image: '/images/menu/green-tea.webp',
               dietary: 'veg',
+              customization: 'hot-drink',
               basePrice: 30,
             },
           ],
@@ -685,6 +701,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Hand-squeezed nimbu pani over ice with fresh mint and lemon wheels.',
               image: '/images/menu/fresh-lemonade.webp',
               dietary: 'veg',
+              customization: 'cold-drink',
               basePrice: 60,
             },
             {
@@ -694,6 +711,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Muddled fresh mint and lime topped with crushed ice and chilled sparkling soda.',
               image: '/images/menu/virgin-mojito.webp',
               dietary: 'veg',
+              customization: 'cold-drink',
               basePrice: 80,
             },
             {
@@ -703,6 +721,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Smooth cold coffee served blended thick as a frappe or poured crisp over ice.',
               image: '/images/menu/frappe-iced-coffee.webp',
               dietary: 'veg',
+              customization: 'cold-drink',
               basePrice: 80,
               variants: [
                 { id: 'frappe', name: 'Frappe' },
@@ -716,6 +735,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Chilled ripe bananas blended creamy with milk and a touch of cinnamon.',
               image: '/images/menu/banana-shake.webp',
               dietary: 'veg',
+              customization: 'cold-drink',
               basePrice: 100,
             },
             {
@@ -725,6 +745,7 @@ export const restaurant: RestaurantConfig = {
               description: 'Thick churned yogurt drink sweetened lightly and crowned with pistachios.',
               image: '/images/menu/lassi.webp',
               dietary: 'veg',
+              customization: 'cold-drink',
               basePrice: 70,
             },
           ],

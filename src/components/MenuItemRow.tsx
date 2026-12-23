@@ -44,7 +44,7 @@ function displayPrice(item: MenuItem): { label: string; isRange: boolean; varian
 export default function MenuItemRow({ item, categoryId, onChooseOptions }: MenuItemRowProps) {
   const { lines, addItem, increment, decrement, quantityForItem } = useOrder();
   const hasOptions = needsOptions(item);
-  const opensSheet = hasOptions || Boolean(item.containsSpices);
+  const opensSheet = hasOptions || Boolean(item.containsSpices) || Boolean(item.customization);
   const key = lineKey(item.id, NO_OPTIONS);
   const simpleLine = opensSheet ? undefined : lines.find((l) => l.key === key);
   const showStepper = simpleLine !== undefined;

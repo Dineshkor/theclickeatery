@@ -21,7 +21,38 @@ export interface OptionsSheetProps {
 
 const EMPTY_SELECTION: Selection = { variantId: null, addOnIds: [] };
 
-const SPICE_NOTE_CHIPS = ['Less spicy', 'No extra chilli', 'Less salt', 'Extra spicy'] as const;
+const CUSTOMIZATION_PRESETS = {
+  spiced: {
+    notice:
+      'Contains spices — sensitive to heat or prefer less salt? Pick a preference or add a note below.',
+    chips: ['Less spicy', 'No extra chilli', 'Less salt', 'Extra spicy'],
+    placeholder: 'Less spicy, less salt, no onion...',
+  },
+  salad: {
+    notice:
+      'Freshly prepared — prefer less salt, no onion, or lighter seasoning? Pick a preference or add a note below.',
+    chips: ['Less salt', 'No salt', 'No onion', 'No chaat masala'],
+    placeholder: 'Less salt, no onion, extra lemon...',
+  },
+  'hot-drink': {
+    notice:
+      'Made fresh to order — prefer less sugar, no sugar, or extra hot? Pick a preference or add a note below.',
+    chips: ['Less sugar', 'No sugar', 'Extra hot', 'Extra strong'],
+    placeholder: 'Less sugar, no sugar, extra hot...',
+  },
+  'cold-drink': {
+    notice:
+      'Chilled to order — prefer less sugar, less ice, or no ice? Pick a preference or add a note below.',
+    chips: ['Less sugar', 'No sugar', 'Less ice', 'No ice'],
+    placeholder: 'Less sugar, less ice, extra mint...',
+  },
+  general: {
+    notice:
+      'Want this customized (less salt, less spicy, or special request)? Pick a preference or add a note below.',
+    chips: ['Less salt', 'Less spicy', 'No onion', 'Extra crispy'],
+    placeholder: 'Less salt, less spicy, special request...',
+  },
+} as const;
 
 export default function OptionsSheet({ item, onClose }: OptionsSheetProps) {
   const { lines, addItem, dishNotes, setDishNote } = useOrder();
@@ -74,6 +105,9 @@ export default function OptionsSheet({ item, onClose }: OptionsSheetProps) {
       return { ...prev, item, selection: next, note: dishNotes[nextKey] ?? '' };
     });
   }
+
+  const customizationKey = item?.customization ?? (item?.containsSpices ? 'spiced' : null);
+  const customization = customizationKey ? CUSTOMIZATION_PRESETS[customizationKey] : null;
 
   const variants = item?.variants ?? [];
   const addOns = item?.addOns ?? [];
@@ -268,16 +302,14 @@ export default function OptionsSheet({ item, onClose }: OptionsSheetProps) {
               <p className="mt-3 text-sm leading-relaxed text-muted">{item.description}</p>
             )}
 
-            {item.containsSpices && (
+            {customization && (
               <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-coral/25 bg-coral-soft/70 p-3 text-left">
                 <Info
                   aria-hidden="true"
                   className="mt-0.5 size-4 shrink-0 text-coral"
                   strokeWidth={2.2}
                 />
-                <p className="text-xs leading-relaxed text-ink">
-                  Contains spices — sensitive to heat or prefer less salt? Pick a preference or add a note below.
-                </p>
+                <p className="text-xs leading-relaxed text-ink">{customization.notice}</p>
               </div>
             )}
 
@@ -409,9 +441,9 @@ export default function OptionsSheet({ item, onClose }: OptionsSheetProps) {
               <label htmlFor={noteId} className="mb-2 block text-base font-bold text-ink">
                 Notes
               </label>
-              {item.containsSpices && (
+              {customization && (
                 <div className="mb-2.5 flex flex-wrap gap-1.5">
-                  {SPICE_NOTE_CHIPS.map((chip) => {
+                  {customization.chips.map((chip) => {
                     const active = note
                       .split(',')
                       .map((p) => p.trim().toLowerCase())
@@ -443,9 +475,7 @@ export default function OptionsSheet({ item, onClose }: OptionsSheetProps) {
                   setState((prev) => ({ ...prev, note: e.target.value, noteDirty: true }))
                 }
                 placeholder={
-                  item.containsSpices
-                    ? 'Less spicy, less salt, no onion...'
-                    : 'No onion, extra chutney, less ice...'
+                  customization ? customization.placeholder : 'No onion, extra chutney, less ice...'
                 }
                 className="min-h-12 w-full rounded-2xl border border-line/80 bg-card px-4 text-sm text-ink shadow-card placeholder:text-muted/80 focus:border-coral focus:ring-2 focus:ring-coral/15 focus:outline-none"
               />

@@ -92,15 +92,15 @@ describe('MenuPage', () => {
     expect(needsOptions(frappe!)).toBe(true);
   });
 
-  it('adds a simple item directly and shows a stepper that caps at 20', async () => {
+  it('adds a simple Desi Carbs item directly and shows a stepper that caps at 20', async () => {
     const user = userEvent.setup();
     renderMenu();
 
-    await user.click(screen.getByRole('button', { name: 'Add Creamy Tomato' }));
+    await user.click(screen.getByRole('button', { name: 'Add Plain Rice Bowl' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    const stepper = screen.getByRole('group', { name: 'Quantity of Creamy Tomato' });
+    const stepper = screen.getByRole('group', { name: 'Quantity of Plain Rice Bowl' });
     expect(within(stepper).getByText('1')).toBeInTheDocument();
-    const plus = screen.getByRole('button', { name: 'Increase Creamy Tomato' });
+    const plus = screen.getByRole('button', { name: 'Increase Plain Rice Bowl' });
     expect(plus).toHaveFocus();
     expect(screen.queryByText('Maximum 20 per item')).not.toBeInTheDocument();
 
@@ -114,13 +114,30 @@ describe('MenuPage', () => {
     const user = userEvent.setup();
     renderMenu();
 
-    await user.click(screen.getByRole('button', { name: 'Add Creamy Tomato' }));
-    await user.click(screen.getByRole('button', { name: 'Increase Creamy Tomato' }));
-    await user.click(screen.getByRole('button', { name: 'Decrease Creamy Tomato' }));
-    await user.click(screen.getByRole('button', { name: 'Remove Creamy Tomato' }));
+    await user.click(screen.getByRole('button', { name: 'Add Plain Rice Bowl' }));
+    await user.click(screen.getByRole('button', { name: 'Increase Plain Rice Bowl' }));
+    await user.click(screen.getByRole('button', { name: 'Decrease Plain Rice Bowl' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Plain Rice Bowl' }));
 
-    expect(screen.queryByRole('group', { name: 'Quantity of Creamy Tomato' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add Creamy Tomato' })).toHaveFocus();
+    expect(screen.queryByRole('group', { name: 'Quantity of Plain Rice Bowl' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add Plain Rice Bowl' })).toHaveFocus();
+  });
+
+  it('opens the customization popup on + for dishes outside Desi Carbs and Desserts', async () => {
+    const user = userEvent.setup();
+    renderMenu();
+
+    await user.click(screen.getByRole('button', { name: 'Add Creamy Tomato' }));
+    expect(screen.getByRole('dialog', { name: 'Creamy Tomato' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+
+    await user.click(screen.getByRole('button', { name: 'Add Masala Chai' }));
+    expect(screen.getByRole('dialog', { name: 'Masala Chai' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+
+    // Desserts stay direct-add without opening a popup.
+    await user.click(screen.getByRole('button', { name: 'Add Chocolate Brownie' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('opens the options sheet for an item with variants', async () => {

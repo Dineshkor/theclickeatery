@@ -29,6 +29,11 @@ export interface MenuItem {
   dietary?: 'veg' | 'non-veg' | 'both';
   /** Marks dishes containing spices so tapping + opens the customization note & quick chips. */
   containsSpices?: boolean;
+  /**
+   * Optional customization popup preset when tapping +.
+   * Dishes outside Desi Carbs and Desserts open the popup with matching note & preference chips.
+   */
+  customization?: 'spiced' | 'salad' | 'hot-drink' | 'cold-drink' | 'general';
   /** Required unless every variant has a price. */
   basePrice?: number;
   /** Single choice. */
