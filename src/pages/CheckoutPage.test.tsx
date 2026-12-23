@@ -166,7 +166,7 @@ describe('CheckoutPage place order', () => {
     expect(openSpy).toHaveBeenCalledTimes(1);
     const [url, target] = openSpy.mock.calls[0] as [string, string];
     expect(target).toBe('_blank');
-    expect(url.startsWith('https://wa.me/918800409053?text=')).toBe(true);
+    expect(url.startsWith(`https://wa.me/${restaurant.whatsappNumber}?text=`)).toBe(true);
 
     const message = messageFrom(url);
     expect(message).toContain(restaurant.name);
@@ -228,7 +228,9 @@ describe('CheckoutPage place order', () => {
     expect(openSpy).toHaveBeenCalledTimes(1);
     expect(assign).toHaveBeenCalledTimes(1);
     expect(assign).toHaveBeenCalledWith(openSpy.mock.calls[0][0]);
-    expect(String(assign.mock.calls[0][0])).toMatch(/^https:\/\/wa\.me\/918800409053\?text=/);
+    expect(String(assign.mock.calls[0][0])).toMatch(
+      new RegExp(`^https://wa\\.me/${restaurant.whatsappNumber}\\?text=`),
+    );
     expect(sessionStorage.getItem(LAST_ORDER_STORAGE_KEY)).not.toBeNull();
     expect(screen.getByRole('heading', { name: 'Order sent stub' })).toBeInTheDocument();
   });

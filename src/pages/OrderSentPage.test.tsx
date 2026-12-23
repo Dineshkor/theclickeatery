@@ -10,7 +10,7 @@ import { LAST_ORDER_STORAGE_KEY, OrderProvider } from '../state/OrderContext';
 import MenuPage from './MenuPage';
 import OrderSentPage from './OrderSentPage';
 
-const WHATSAPP_URL = 'https://wa.me/918800409053?text=New%20order';
+const WHATSAPP_URL = `https://wa.me/${restaurant.whatsappNumber}?text=New%20order`;
 const REFERENCE = 'CE-1842-K7Q';
 const HEADING = 'Almost done! Tap Send in WhatsApp';
 
@@ -87,8 +87,9 @@ describe('OrderSentPage', () => {
     expect(summary.getByText('Creamy Tomato')).toBeInTheDocument();
     expect(summary.getByText('₹420')).toBeInTheDocument();
 
-    const phone = screen.getByRole('link', { name: '8800409053' });
-    expect(phone).toHaveAttribute('href', 'tel:+918800409053');
+    const bare = restaurant.whatsappNumber.slice(2);
+    const phone = screen.getByRole('link', { name: bare });
+    expect(phone).toHaveAttribute('href', `tel:+${restaurant.whatsappNumber}`);
   });
 
   it('Resend reopens the stored WhatsApp URL and keeps the cart', async () => {
