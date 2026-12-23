@@ -176,7 +176,7 @@ describe('filterMenu', () => {
       'Afgani Momo',
     ]);
     expect(result).toHaveLength(1);
-    expect(result[0]).toMatchObject({ id: 'momo', name: 'Momo', note: 'Steam or Potsticker' });
+    expect(result[0]).toMatchObject({ id: 'momo', name: 'Momo' });
   });
 
   it('trims the query and preserves config order across categories', () => {

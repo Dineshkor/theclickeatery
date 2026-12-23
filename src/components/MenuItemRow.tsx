@@ -173,7 +173,7 @@ export default function MenuItemRow({ item, categoryId, onChooseOptions }: MenuI
               type="button"
               aria-label={`Add ${item.name}`}
               onClick={handleAdd}
-              className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-coral text-white shadow-card transition-all duration-150 hover:bg-coral-hover active:scale-95"
+              className="grid size-10 shrink-0 touch-manipulation cursor-pointer place-items-center rounded-full bg-coral text-white shadow-card transition-colors duration-150 hover:bg-coral-hover active:scale-95"
             >
               <Plus aria-hidden="true" className="size-5" strokeWidth={2.5} />
             </button>

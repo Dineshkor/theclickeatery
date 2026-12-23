@@ -42,7 +42,9 @@ const CATEGORY_ICONS: Readonly<Record<string, LucideIcon>> = {
 export const DEFAULT_CATEGORY_ICON: LucideIcon = UtensilsCrossed;
 
 export function categoryIconFor(id: string): LucideIcon {
-  return Object.hasOwn(CATEGORY_ICONS, id) ? CATEGORY_ICONS[id] : DEFAULT_CATEGORY_ICON;
+  return Object.prototype.hasOwnProperty.call(CATEGORY_ICONS, id)
+    ? CATEGORY_ICONS[id]
+    : DEFAULT_CATEGORY_ICON;
 }
 
 export function CategoryIcon({ id, className }: { id: string; className?: string }) {

@@ -225,7 +225,7 @@ export default function OptionsSheet({ item, onClose }: OptionsSheetProps) {
           onClick={handleAdd}
           disabled={!canAdd}
           aria-describedby={missingVariant || atCartMax ? helperId : undefined}
-          className="inline-flex min-h-12 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full border-2 border-coral bg-card px-5 text-sm font-bold whitespace-nowrap text-coral shadow-card transition-all duration-150 hover:bg-coral hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:border-line disabled:text-muted disabled:shadow-none disabled:hover:bg-card disabled:hover:text-muted sm:max-w-[230px]"
+          className="relative z-10 inline-flex min-h-12 min-w-0 flex-1 touch-manipulation cursor-pointer items-center justify-center rounded-full border-2 border-coral bg-card px-5 text-sm font-bold whitespace-nowrap text-coral shadow-card transition-colors duration-150 hover:bg-coral hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:border-line disabled:text-muted disabled:shadow-none disabled:hover:bg-card disabled:hover:text-muted sm:max-w-[230px]"
         >
           Add to cart
           {!showStartingPrice && (

@@ -5,6 +5,10 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    // Support older iOS Safari (iPhone 12 Pro Max / iOS 14+).
+    target: ['es2019', 'safari14'],
+  },
   test: {
     environment: 'jsdom',
     globals: true,

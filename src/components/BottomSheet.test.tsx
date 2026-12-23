@@ -3,14 +3,14 @@ import userEvent from '@testing-library/user-event';
 import BottomSheet from './BottomSheet.tsx';
 
 describe('BottomSheet', () => {
-  it('renders a dialog labelled by its title, with children and footer, when open', () => {
+  it('renders a modal dialog labelled by its title, with children and footer, when open', () => {
     render(
       <BottomSheet open onClose={() => {}} title="Your cart" footer={<button type="button">Proceed</button>}>
         <p>Sheet body</p>
       </BottomSheet>,
     );
     const dialog = screen.getByRole('dialog', { name: 'Your cart' });
-    expect(dialog).toHaveAttribute('open');
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(screen.getByRole('heading', { level: 2, name: 'Your cart' })).toBeInTheDocument();
     expect(screen.getByText('Sheet body')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Proceed' })).toBeInTheDocument();
@@ -27,7 +27,7 @@ describe('BottomSheet', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('calls onClose when the backdrop (the dialog element itself) is clicked, not the content', () => {
+  it('calls onClose when the backdrop is clicked, not the content', () => {
     const onClose = vi.fn();
     render(
       <BottomSheet open onClose={onClose} title="Options">
@@ -40,14 +40,14 @@ describe('BottomSheet', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('calls onClose on Escape (cancel event)', () => {
+  it('calls onClose on Escape keydown', () => {
     const onClose = vi.fn();
     render(
       <BottomSheet open onClose={onClose} title="Options">
         <p>Body</p>
       </BottomSheet>,
     );
-    fireEvent(screen.getByRole('dialog', { name: 'Options' }), new Event('cancel', { cancelable: true }));
+    fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
