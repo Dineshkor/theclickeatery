@@ -7,7 +7,9 @@ import { useOrder } from '../state/OrderContext';
 
 const DEFAULT_START = '1';
 const DEFAULT_END = '30';
-const QR_INK = '#221f30';
+// Pure black on pure white gives maximum contrast and avoids halftone dithering on printers,
+// which helps older Android cameras and dim restaurant lighting lock onto the code quickly.
+const QR_INK = '#000000';
 const QR_PAPER = '#ffffff';
 
 function useNoIndex(title: string) {
@@ -74,7 +76,8 @@ export default function QrGeneratorPage() {
         </h1>
         <p className="mt-2.5 text-sm text-muted">
           Print all 30 tables or only the 20 new ones (11–30) if tables 1–10 are already printed.
-          Each code opens the menu with its table number filled in.
+          Codes use pure black ink, a 4-module white quiet zone, and larger modules (50mm in print)
+          for older Android cameras.
         </p>
 
         <div className="mt-6 rounded-3xl border border-line/80 bg-card p-5 shadow-card">
@@ -170,7 +173,8 @@ export default function QrGeneratorPage() {
             <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-coral" />
             <p>
               These codes open <span className="font-bold break-all text-ink">{config.siteUrl}</span>
-              . Make sure this matches your live Vercel address before printing.
+              . Print at 100% scale on matte paper (glossy lamination causes glare on older phone
+              cameras).
             </p>
           </div>
 
@@ -194,34 +198,39 @@ export default function QrGeneratorPage() {
           {tables.map(({ table, url }) => (
             <article
               key={table}
-              className="qr-card relative flex flex-col items-center justify-center rounded-3xl border border-line bg-card px-6 pt-6 pb-7 text-center shadow-card print:h-full print:px-[5mm] print:py-[3.5mm]"
+              className="qr-card relative flex flex-col items-center justify-center rounded-3xl border border-line bg-card px-5 pt-5 pb-6 text-center shadow-card print:h-full print:px-[4mm] print:py-[2.5mm]"
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-2 rounded-2xl border border-coral/35 print:inset-[2mm]"
+                className="pointer-events-none absolute inset-2 rounded-2xl border border-coral/35 print:inset-[1.5mm]"
               />
-              <p className="text-xl leading-tight font-bold tracking-tight break-words text-coral print:mt-[1mm] print:text-[14pt]">
+              <p className="text-lg leading-tight font-bold tracking-tight break-words text-coral print:text-[11pt]">
                 {config.name}
               </p>
-              <div className="mt-4 rounded-xl bg-white p-2 ring-1 ring-line print:mt-[2mm] print:rounded-[1mm] print:p-[1mm]">
+              {/* Pure white borderless area + ISO 4-module quiet zone for legacy QR scanners. */}
+              <div className="mt-3 bg-white p-1 print:mt-[1.5mm] print:p-0">
                 <QRCodeSVG
                   value={url}
-                  size={200}
-                  level="M"
-                  marginSize={2}
+                  size={256}
+                  level="L"
+                  marginSize={4}
                   fgColor={QR_INK}
                   bgColor={QR_PAPER}
                   title={`QR code for table ${table}`}
                   aria-label={`QR code for table ${table}`}
                   role="img"
-                  className="block h-auto max-w-full print:size-[42mm]"
+                  style={{ shapeRendering: 'crispEdges' }}
+                  className="block h-auto w-52 max-w-full print:size-[50mm]"
                 />
               </div>
-              <h2 className="mt-4 text-3xl leading-none font-bold tracking-tight text-ink print:mt-[1.5mm] print:text-[18pt]">
+              <h2 className="mt-2.5 text-2xl leading-none font-bold tracking-tight text-ink print:mt-[1.5mm] print:text-[14pt]">
                 Table {table}
               </h2>
-              <p className="eyebrow mt-2 text-muted print:mt-[1mm] print:text-[7pt]">
-                Scan to view the menu &amp; order
+              <p className="eyebrow mt-1.5 text-muted print:mt-[1mm] print:text-[6.5pt]">
+                Scan to view menu &amp; order
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-muted print:text-[5.5pt]">
+                Use Camera or Google Lens
               </p>
             </article>
           ))}
