@@ -32,7 +32,7 @@ export const restaurant: RestaurantConfig = {
           description: 'Slow-simmered ripe tomato soup finished with cream, basil, and golden croutons.',
           image: '/images/menu/creamy-tomato.webp',
           dietary: 'veg',
-          customization: 'general',
+          customization: 'soup',
           basePrice: 80,
         },
         {

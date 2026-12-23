@@ -28,6 +28,12 @@ const CUSTOMIZATION_PRESETS = {
     chips: ['Less spicy', 'No extra chilli', 'Less salt', 'Extra spicy'],
     placeholder: 'Less spicy, less salt, no onion...',
   },
+  soup: {
+    notice:
+      'Served hot — prefer less salt, less spicy, or no croutons? Pick a preference or add a note below.',
+    chips: ['Less salt', 'Less spicy', 'No croutons', 'Extra hot'],
+    placeholder: 'Less salt, less spicy, no croutons...',
+  },
   salad: {
     notice:
       'Freshly prepared — prefer less salt, no onion, or lighter seasoning? Pick a preference or add a note below.',

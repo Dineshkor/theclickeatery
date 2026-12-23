@@ -33,7 +33,7 @@ export interface MenuItem {
    * Optional customization popup preset when tapping +.
    * Dishes outside Desi Carbs and Desserts open the popup with matching note & preference chips.
    */
-  customization?: 'spiced' | 'salad' | 'hot-drink' | 'cold-drink' | 'general';
+  customization?: 'spiced' | 'soup' | 'salad' | 'hot-drink' | 'cold-drink' | 'general';
   /** Required unless every variant has a price. */
   basePrice?: number;
   /** Single choice. */
