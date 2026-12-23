@@ -280,21 +280,16 @@ export const restaurant: RestaurantConfig = {
     {
       id: 'momo',
       name: 'Momo',
-      note: 'Steam or Potsticker',
       items: [
         {
           id: 'chicken-momo',
           name: 'Chicken Momo',
-          tagline: 'Juicy. Steamed or Seared.',
+          tagline: 'Juicy. Tender. Steamed.',
           description: 'Hand-pleated Himalayan chicken dumplings served with fiery red tomato chutney.',
           image: '/images/menu/chicken-momo.webp',
           dietary: 'non-veg',
           containsSpices: true,
           basePrice: 150,
-          variants: [
-            { id: 'steam', name: 'Steam' },
-            { id: 'potsticker', name: 'Potsticker' },
-          ],
         },
         {
           id: 'vegetarian-momo',
@@ -305,10 +300,6 @@ export const restaurant: RestaurantConfig = {
           dietary: 'veg',
           containsSpices: true,
           basePrice: 100,
-          variants: [
-            { id: 'steam', name: 'Steam' },
-            { id: 'potsticker', name: 'Potsticker' },
-          ],
         },
         {
           id: 'tandoori-momo',
