@@ -1,14 +1,13 @@
-// Sticky, horizontally scrollable category chips (Req 3.4 to 3.6).
-// Tapping a chip scrolls to its section; an IntersectionObserver highlights the section in view.
-// MenuSection renders each section with id `sectionId(category.id)` and a `scroll-mt-*` class
-// so the section heading is not hidden under this sticky bar.
+// Sticky "Categories" horizontal pill strip with thumbnails, visible right/left scroll arrows
+// (matching the circular arrow controls), edge fade cues, and an all-categories grid sheet.
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react';
+import BottomSheet from './BottomSheet';
 import { CategoryIcon } from './categoryIcons';
 
 export const sectionId = (id: string) => `section-${id}`;
 
-/** How long observer updates are ignored after a chip tap, so a smooth scroll does not flicker the active chip. */
 const CLICK_LOCK_MS = 800;
 
 function prefersReducedMotion(): boolean {
@@ -19,18 +18,52 @@ function prefersReducedMotion(): boolean {
   }
 }
 
-export default function CategoryNav({ categories }: { categories: { id: string; name: string }[] }) {
+export interface CategoryNavItem {
+  id: string;
+  name: string;
+  image?: string;
+  count?: number;
+}
+
+export default function CategoryNav({ categories }: { categories: CategoryNavItem[] }) {
   const [activeId, setActiveId] = useState<string | null>(categories[0]?.id ?? null);
+  const [gridOpen, setGridOpen] = useState(false);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const chipRefs = useRef(new Map<string, HTMLButtonElement>());
   const lockUntil = useRef(0);
 
-  // When the list changes (search filtering), fall back to the first category if the active one is gone.
   const currentId = categories.some((c) => c.id === activeId) ? activeId : (categories[0]?.id ?? null);
   const idsKey = categories.map((c) => c.id).join('|');
 
-  // Keep the active chip visible in the horizontal row. Only the row scrolls, so a page scroll in
-  // progress is not interrupted.
+  const updateScrollState = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateScrollState();
+    const el = scrollerRef.current;
+    if (!el) return;
+    el.addEventListener('scroll', updateScrollState, { passive: true });
+    window.addEventListener('resize', updateScrollState);
+    const raf = requestAnimationFrame(updateScrollState);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver === 'function') {
+      ro = new ResizeObserver(updateScrollState);
+      ro.observe(el);
+    }
+    return () => {
+      el.removeEventListener('scroll', updateScrollState);
+      window.removeEventListener('resize', updateScrollState);
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
+    };
+  }, [idsKey, updateScrollState]);
+
   useEffect(() => {
     if (currentId === null) return;
     const scroller = scrollerRef.current;
@@ -41,80 +74,191 @@ export default function CategoryNav({ categories }: { categories: { id: string; 
   }, [currentId]);
 
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const ids = idsKey === '' ? [] : idsKey.split('|');
-    const elements = ids
-      .map((id) => document.getElementById(sectionId(id)))
-      .filter((el): el is HTMLElement => el !== null);
-    if (elements.length === 0) return;
-
+    if (idsKey === '' || typeof IntersectionObserver !== 'function') return;
+    const ids = idsKey.split('|');
     const visible = new Set<string>();
+    const byElement = new Map<Element, string>();
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) visible.add(entry.target.id);
-          else visible.delete(entry.target.id);
+          const id = byElement.get(entry.target);
+          if (!id) continue;
+          if (entry.isIntersecting) visible.add(id);
+          else visible.delete(id);
         }
         if (Date.now() < lockUntil.current) return;
-        // Topmost intersecting section, in menu order.
-        const top = ids.find((id) => visible.has(sectionId(id)));
-        if (top !== undefined) setActiveId(top);
+        const top = ids.find((id) => visible.has(id));
+        if (top) setActiveId(top);
       },
-      { rootMargin: '-120px 0px -60% 0px', threshold: 0 },
+      { rootMargin: '-25% 0px -65% 0px' },
     );
-    elements.forEach((el) => observer.observe(el));
+
+    for (const id of ids) {
+      const el = document.getElementById(sectionId(id));
+      if (!el) continue;
+      byElement.set(el, id);
+      observer.observe(el);
+    }
     return () => observer.disconnect();
   }, [idsKey]);
 
   function handleClick(id: string) {
-    const reduced = prefersReducedMotion();
     setActiveId(id);
-    lockUntil.current = reduced ? 0 : Date.now() + CLICK_LOCK_MS;
+    setGridOpen(false);
+    lockUntil.current = Date.now() + CLICK_LOCK_MS;
     const section = document.getElementById(sectionId(id));
     if (section && typeof section.scrollIntoView === 'function') {
-      section.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      section.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
     }
+  }
+
+  function scrollByDirection(dir: -1 | 1) {
+    const el = scrollerRef.current;
+    if (!el || typeof el.scrollBy !== 'function') return;
+    const amount = Math.max(200, Math.round(el.clientWidth * 0.72));
+    el.scrollBy({ left: dir * amount, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }
 
   if (categories.length === 0) return null;
 
   return (
-    <nav
-      aria-label="Menu categories"
-      className="no-print sticky top-0 z-20 border-b border-line/80 bg-paper/85 shadow-[0_6px_16px_-12px_rgb(20_48_31/0.35)] backdrop-blur-md"
-    >
-      <div
-        ref={scrollerRef}
-        className="mx-auto flex max-w-2xl flex-nowrap gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    <>
+      <nav
+        aria-label="Menu categories"
+        className="sticky top-0 z-20 border-b border-line/60 bg-paper/95 pt-3 pb-2.5 backdrop-blur-md"
       >
-        {categories.map((category) => {
-          const active = category.id === currentId;
-          return (
-            <button
-              key={category.id}
-              ref={(el) => {
-                if (el) chipRefs.current.set(category.id, el);
-                else chipRefs.current.delete(category.id);
-              }}
-              type="button"
-              aria-current={active ? 'true' : undefined}
-              onClick={() => handleClick(category.id)}
-              // Active: brass-light on pine, 7.8:1. Inactive: ink on card or paper-deep, 13.5:1 or more.
-              className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-bold transition-colors duration-200 ${
-                active
-                  ? 'border-pine bg-pine text-brass-light'
-                  : 'border-line bg-card text-ink hover:border-forest hover:bg-paper-deep'
-              }`}
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="font-display text-lg font-semibold tracking-tight text-ink">Categories</span>
+
+            <div className="flex items-center gap-1.5">
+              {/* Circular scroll buttons (swipe also works natively on phones). */}
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label="Scroll categories left"
+                  onClick={() => scrollByDirection(-1)}
+                  disabled={!canScrollLeft}
+                  className="grid size-8 cursor-pointer place-items-center rounded-full border border-line bg-card text-ink transition-colors hover:border-coral hover:text-coral disabled:cursor-default disabled:opacity-35 disabled:hover:border-line disabled:hover:text-ink"
+                >
+                  <ChevronLeft aria-hidden="true" className="size-4" strokeWidth={2.2} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Scroll categories right"
+                  onClick={() => scrollByDirection(1)}
+                  disabled={!canScrollRight}
+                  className="grid size-8 cursor-pointer place-items-center rounded-full border border-line bg-card text-ink transition-colors hover:border-coral hover:text-coral disabled:cursor-default disabled:opacity-35 disabled:hover:border-line disabled:hover:text-ink"
+                >
+                  <ChevronRight aria-hidden="true" className="size-4" strokeWidth={2.2} />
+                </button>
+              </div>
+
+              {categories.length > 3 && (
+                <button
+                  type="button"
+                  aria-label="View all categories"
+                  onClick={() => setGridOpen(true)}
+                  className="inline-flex size-8 items-center justify-center rounded-xl text-coral transition-colors hover:bg-coral-soft"
+                >
+                  <LayoutGrid aria-hidden="true" className="size-4.5" strokeWidth={2.2} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="relative">
+            <div
+              ref={scrollerRef}
+              className="no-scrollbar flex gap-2 overflow-x-auto scroll-smooth py-0.5 pr-6 [webkit-overflow-scrolling:touch]"
             >
-              <CategoryIcon
-                id={category.id}
-                className={`size-4 shrink-0 ${active ? 'text-brass-light' : 'text-forest'}`}
+              {categories.map((category) => {
+                const active = category.id === currentId;
+                return (
+                  <button
+                    key={category.id}
+                    ref={(el) => {
+                      if (el) chipRefs.current.set(category.id, el);
+                      else chipRefs.current.delete(category.id);
+                    }}
+                    type="button"
+                    aria-current={active ? 'true' : undefined}
+                    onClick={() => handleClick(category.id)}
+                    className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-2xl border pr-3.5 pl-1.5 text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
+                      active
+                        ? 'border-coral bg-coral text-white shadow-card'
+                        : 'border-line/70 bg-card text-ink shadow-card hover:border-coral/50 hover:bg-coral-soft/60'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`grid size-8 shrink-0 place-items-center overflow-hidden rounded-xl ${
+                        active ? 'bg-white/20 text-white' : 'bg-paper text-coral'
+                      }`}
+                    >
+                      {category.image ? (
+                        <img src={category.image} alt="" className="size-full object-cover" loading="lazy" decoding="async" />
+                      ) : (
+                        <CategoryIcon id={category.id} className="size-4" />
+                      )}
+                    </span>
+                    {category.name}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Subtle edge fades signal that more categories are scrollable off-screen. */}
+            {canScrollLeft && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-paper via-paper/75 to-transparent"
               />
-              {category.name}
-            </button>
-          );
-        })}
-      </div>
-    </nav>
+            )}
+            {canScrollRight && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-paper via-paper/80 to-transparent"
+              />
+            )}
+          </div>
+        </div>
+      </nav>
+
+      <BottomSheet open={gridOpen} onClose={() => setGridOpen(false)} title="All Categories">
+        <div className="grid grid-cols-2 gap-2.5">
+          {categories.map((cat) => {
+            const active = cat.id === currentId;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => handleClick(cat.id)}
+                className={`flex items-center gap-2.5 rounded-2xl border p-2.5 text-left transition-colors ${
+                  active
+                    ? 'border-coral bg-coral-soft text-coral-text'
+                    : 'border-line/70 bg-card text-ink hover:border-coral/40'
+                }`}
+              >
+                <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-paper text-coral">
+                  {cat.image ? (
+                    <img src={cat.image} alt="" className="size-full object-cover" loading="lazy" />
+                  ) : (
+                    <CategoryIcon id={cat.id} className="size-5" />
+                  )}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold">{cat.name}</span>
+                  {cat.count !== undefined && (
+                    <span className="block text-xs text-muted">{cat.count} items</span>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </BottomSheet>
+    </>
   );
 }

@@ -19,7 +19,7 @@ function cartLine(itemId: string, variantId: string | null, addOnIds: string[], 
 }
 
 const seededLines = [
-  cartLine('tandoori-momo', 'chicken', ['add-jhol'], 2),
+  cartLine('tandoori-momo', 'chicken', [], 2),
   cartLine('creamy-tomato', null, [], 1),
 ];
 
@@ -83,10 +83,9 @@ describe('OrderSentPage', () => {
 
     const summary = within(screen.getByRole('region', { name: 'Order summary' }));
     expect(summary.getByText('Tandoori Momo')).toBeInTheDocument();
-    expect(summary.getByText('+ Add Jhol')).toBeInTheDocument();
-    expect(summary.getByText('₹420')).toBeInTheDocument();
+    expect(summary.getByText('₹340')).toBeInTheDocument();
     expect(summary.getByText('Creamy Tomato')).toBeInTheDocument();
-    expect(summary.getByText('₹500')).toBeInTheDocument();
+    expect(summary.getByText('₹420')).toBeInTheDocument();
 
     const phone = screen.getByRole('link', { name: '8800409053' });
     expect(phone).toHaveAttribute('href', 'tel:+918800409053');

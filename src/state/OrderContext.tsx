@@ -21,6 +21,8 @@ import { resolveTable } from '../domain/table';
 import type { CartLine, CartSummary, MenuItem, RestaurantConfig, Selection } from '../domain/types';
 
 export const LAST_ORDER_STORAGE_KEY = 'clickeatery.lastOrder.v1';
+export const DISH_NOTES_STORAGE_KEY = 'clickeatery.dishNotes.v1';
+export const DISH_NOTE_MAX = 100;
 
 /** Raw phone input is kept as typed (validated at checkout), capped at this many characters. */
 export const PHONE_INPUT_MAX = 20;
@@ -44,6 +46,9 @@ export interface OrderContextValue {
   summary: CartSummary;
   customer: CustomerForm;
   setCustomer(patch: Partial<CustomerForm>): void;
+  /** Per-line kitchen notes keyed by CartLine.key; pruned automatically when a line is removed. */
+  dishNotes: Record<string, string>;
+  setDishNote(key: string, note: string): void;
   lastOrder: LastOrder | null;
   setLastOrder(order: LastOrder | null): void;
   addItem(itemId: string, selection: Selection): void;
@@ -82,6 +87,21 @@ function readUrlTable(): string | null {
     return new URLSearchParams(window.location.search).get('table');
   } catch {
     return null;
+  }
+}
+
+function parseDishNotes(raw: string | null): Record<string, string> {
+  if (raw === null) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+    const clean: Record<string, string> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === 'string' && v.trim() !== '') clean[k] = clampText(v.trim(), DISH_NOTE_MAX);
+    }
+    return clean;
+  } catch {
+    return {};
   }
 }
 
@@ -130,9 +150,31 @@ export function OrderProvider({
   const [lines, dispatch] = useReducer(cartReducer, initial.lines);
   const [table] = useState(initial.table);
   const [customer, setCustomerState] = useState<CustomerForm>(EMPTY_CUSTOMER);
+  const [dishNotes, setDishNotesState] = useState<Record<string, string>>(() =>
+    parseDishNotes(readStorage('sessionStorage', DISH_NOTES_STORAGE_KEY)),
+  );
   const [lastOrder, setLastOrderState] = useState<LastOrder | null>(() =>
     parseLastOrder(readStorage('sessionStorage', LAST_ORDER_STORAGE_KEY)),
   );
+
+  // Prune notes for any cart line that is no longer present.
+  useEffect(() => {
+    const activeKeys = new Set(lines.map((l) => l.key));
+    setDishNotesState((prev) => {
+      const keys = Object.keys(prev);
+      if (keys.every((k) => activeKeys.has(k))) return prev;
+      const next: Record<string, string> = {};
+      for (const k of keys) {
+        if (activeKeys.has(k)) next[k] = prev[k];
+      }
+      return next;
+    });
+  }, [lines]);
+
+  useEffect(() => {
+    const hasNotes = Object.keys(dishNotes).length > 0;
+    writeStorage('sessionStorage', DISH_NOTES_STORAGE_KEY, hasNotes ? JSON.stringify(dishNotes) : null);
+  }, [dishNotes]);
 
   useEffect(() => {
     removeTableFromUrl();
@@ -179,9 +221,24 @@ export function OrderProvider({
     [lines],
   );
 
+  const setDishNote = useCallback((key: string, note: string) => {
+    const trimmed = clampText(note.trim(), DISH_NOTE_MAX);
+    setDishNotesState((prev) => {
+      if (trimmed === '') {
+        if (!(key in prev)) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      }
+      if (prev[key] === trimmed) return prev;
+      return { ...prev, [key]: trimmed };
+    });
+  }, []);
+
   const resetOrder = useCallback(() => {
     dispatch({ type: 'clear' });
     setCustomerState(EMPTY_CUSTOMER);
+    setDishNotesState({});
     setLastOrderState(null);
   }, []);
 
@@ -194,6 +251,8 @@ export function OrderProvider({
       summary,
       customer,
       setCustomer,
+      dishNotes,
+      setDishNote,
       lastOrder,
       setLastOrder,
       addItem,
@@ -211,6 +270,8 @@ export function OrderProvider({
       summary,
       customer,
       setCustomer,
+      dishNotes,
+      setDishNote,
       lastOrder,
       setLastOrder,
       addItem,

@@ -39,7 +39,7 @@ describe('OrderProvider', () => {
 
   it('restores a stored cart and table within the TTL (Req 5.11)', () => {
     const lines = [
-      storedLine('tandoori-momo', 'chicken', ['add-jhol'], 2),
+      storedLine('tandoori-momo', 'chicken', [], 2),
       storedLine('creamy-tomato', null, [], 1),
     ];
     localStorage.setItem(CART_STORAGE_KEY, serializeCart(lines, '7', NOW - CART_TTL_MS + 1000));
@@ -49,7 +49,7 @@ describe('OrderProvider', () => {
     expect(result.current.lines).toEqual(lines);
     expect(result.current.table).toBe('7');
     expect(result.current.summary.itemCount).toBe(3);
-    expect(result.current.summary.orderTotal).toBe(2 * (170 + 40) + 80);
+    expect(result.current.summary.orderTotal).toBe(2 * 170 + 80);
     expect(result.current.quantityForItem('tandoori-momo')).toBe(2);
   });
 

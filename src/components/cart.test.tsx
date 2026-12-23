@@ -29,6 +29,7 @@ function renderApp(initialEntries: InitialEntry[] = ['/']) {
 async function addSoupsAndOpenCart(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Add Creamy Tomato' }));
   await user.click(screen.getByRole('button', { name: 'Add Manchow' }));
+  await user.click(screen.getByRole('button', { name: /add to cart/i }));
   await user.click(screen.getByRole('button', { name: 'View cart, 2 items, ₹150' }));
   return within(screen.getByRole('dialog', { name: 'Your order' }));
 }
@@ -60,6 +61,7 @@ describe('CartBar and CartSheet', () => {
     renderApp();
     await user.click(screen.getByRole('button', { name: 'Add Creamy Tomato' }));
     await user.click(screen.getByRole('button', { name: 'Add Manchow' }));
+    await user.click(screen.getByRole('button', { name: /add to cart/i }));
 
     const bar = screen.getByRole('button', { name: 'View cart, 2 items, ₹150' });
     expect(within(bar).getByText('2 items')).toBeInTheDocument();

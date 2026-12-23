@@ -19,6 +19,16 @@ export interface MenuItem {
   /** Unique across the whole menu, kebab-case. */
   id: string;
   name: string;
+  /** Short 2–4 word mood line shown below the dish name in the detail sheet. */
+  tagline?: string;
+  /** Concise appetizing description shown on cards and in the detail sheet. */
+  description?: string;
+  /** Public path to the dish photograph, e.g. "/images/menu/creamy-tomato.webp". */
+  image?: string;
+  /** Dietary tag used for veg/non-veg indicators and quick filtering. */
+  dietary?: 'veg' | 'non-veg' | 'both';
+  /** Marks dishes containing spices so tapping + opens the customization note & quick chips. */
+  containsSpices?: boolean;
   /** Required unless every variant has a price. */
   basePrice?: number;
   /** Single choice. */

@@ -153,4 +153,22 @@ describe('MenuPage', () => {
     expect(search).toHaveValue('');
     expect(shownDishes(main)).toEqual(allItemNames);
   });
+
+  it('scopes variant price checks to the selected dietary filter', async () => {
+    const user = userEvent.setup();
+    const main = renderMenu();
+
+    await user.click(screen.getByRole('button', { name: 'Filter dishes' }));
+    await user.click(screen.getByRole('button', { name: 'Non-Veg' }));
+    await user.click(screen.getByRole('button', { name: 'Under ₹150' }));
+
+    // Chicken Tandoori Momo (₹170) and Afgani Momo (₹180) exceed ₹150.
+    expect(main.queryByRole('button', { name: 'Add Tandoori Momo' })).not.toBeInTheDocument();
+    expect(main.queryByRole('button', { name: 'Add Afgani Momo' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Veg' }));
+    // Veg Tandoori Momo (₹130) and Afgani Momo (₹140) are under ₹150.
+    expect(main.getByRole('button', { name: 'Add Tandoori Momo' })).toBeInTheDocument();
+    expect(main.getByRole('button', { name: 'Add Afgani Momo' })).toBeInTheDocument();
+  });
 });

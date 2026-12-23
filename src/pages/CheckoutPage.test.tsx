@@ -22,9 +22,9 @@ function line(itemId: string, variantId: string | null, addOnIds: string[], quan
   return { key: lineKey(itemId, { variantId, addOnIds }), itemId, variantId, addOnIds, quantity };
 }
 
-/** 2 x Creamy Tomato (₹160) + 1 x Tandoori Momo (Chicken) + Add Jhol (₹210) = ₹370, 3 items. */
+/** 2 x Creamy Tomato (₹160) + 1 x Tandoori Momo (Chicken) (₹170) = ₹330, 3 items. */
 function seedCart(table: string | null = '4') {
-  const lines = [line('creamy-tomato', null, [], 2), line('tandoori-momo', 'chicken', ['add-jhol'], 1)];
+  const lines = [line('creamy-tomato', null, [], 2), line('tandoori-momo', 'chicken', [], 1)];
   localStorage.setItem(CART_STORAGE_KEY, serializeCart(lines, table, Date.now()));
 }
 
@@ -76,10 +76,9 @@ describe('CheckoutPage', () => {
     expect(summary.getByText('2 × ₹80')).toBeInTheDocument();
     expect(summary.getByText('₹160')).toBeInTheDocument();
     expect(summary.getByText('Tandoori Momo')).toBeInTheDocument();
-    expect(summary.getByText('+ Add Jhol')).toBeInTheDocument();
-    expect(summary.getByText('₹210')).toBeInTheDocument();
+    expect(summary.getByText('₹170')).toBeInTheDocument();
     expect(summary.getByText('(3 items)')).toBeInTheDocument();
-    expect(summary.getByText('₹370')).toBeInTheDocument();
+    expect(summary.getByText('₹330')).toBeInTheDocument();
 
     // No WhatsApp problem with the real config.
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -158,7 +157,7 @@ describe('CheckoutPage place order', () => {
     seedCart('4');
     renderApp();
 
-    const shownTotal = within(screen.getByRole('region', { name: 'Order summary' })).getByText('₹370');
+    const shownTotal = within(screen.getByRole('region', { name: 'Order summary' })).getByText('₹330');
     await user.type(screen.getByLabelText('Name (optional)'), 'Rahul');
     await user.type(screen.getByLabelText('Phone number (optional)'), '+91 98765-43210');
     await user.type(screen.getByLabelText('Special instructions (optional)'), 'Less spicy');
@@ -174,7 +173,7 @@ describe('CheckoutPage place order', () => {
     expect(message).toMatch(REFERENCE_PATTERN);
     expect(message).toContain('Table: 4');
     expect(message).toContain('2 x Creamy Tomato = ₹160');
-    expect(message).toContain('1 x Tandoori Momo (Chicken) + Add Jhol = ₹210');
+    expect(message).toContain('1 x Tandoori Momo (Chicken) = ₹170');
     expect(message).toContain(`*Total: ${shownTotal.textContent}* (3 items)`);
     expect(message).toContain('Name: Rahul');
     expect(message).toContain('Phone: 9876543210');

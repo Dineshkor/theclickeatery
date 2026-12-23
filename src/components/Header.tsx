@@ -1,50 +1,87 @@
-// Restaurant hero: pine band with grain, brass mountain line art, name, tagline, address and the
-// table badge (Req 1.4, 1.5). All text comes from Restaurant_Config via OrderContext.
-// The bottom edge is a paper-coloured ridge so the band melts into the page.
+// Clean mobile-first restaurant header matching the reference scan-to-order UI:
+// "Welcome to" + bold restaurant name, coral bell + Table badge, and accessible info sheet.
 
-import { MapPin } from 'lucide-react';
+import { ConciergeBell, MapPin, Menu, MessageCircle, Phone } from 'lucide-react';
+import { useState } from 'react';
 import { useOrder } from '../state/OrderContext';
-import { MountainArt, OrnamentRule, PineSprig, RidgeDivider } from './decor';
+import BottomSheet from './BottomSheet';
 import Tagline from './Tagline';
 
 export default function Header() {
   const { config, table } = useOrder();
+  const [infoOpen, setInfoOpen] = useState(false);
 
   return (
-    // Worst-case text pair on this band is brass-light on the forest glow: 5.3:1.
-    // Address is paper at 80% opacity: about 9.0:1 on pine and 6.4:1 on forest.
-    <header className="grain bg-pine bg-[radial-gradient(ellipse_90%_70%_at_50%_0%,rgb(31_77_51/0.85),transparent_75%)] text-paper [--grain-opacity:0.12]">
-      <div className="relative mx-auto w-full max-w-2xl px-4 pt-8 pb-2 text-center sm:pt-10">
-        <PineSprig className="absolute top-6 left-3 size-8 text-brass/70 sm:left-6" />
-        <PineSprig className="absolute top-6 right-3 size-8 -scale-x-100 text-brass/70 sm:right-6" />
+    <>
+      <header className="mx-auto w-full max-w-5xl px-4 pt-5 pb-2 sm:px-6 sm:pt-7">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-muted">Welcome to</p>
+            <h1 className="mt-0.5 text-[1.8rem] leading-tight font-semibold tracking-tight break-words text-ink sm:text-3xl">
+              {config.name}
+            </h1>
 
-        <div className="flex justify-center">
-          <MountainArt className="h-14 w-30 text-brass sm:h-16 sm:w-34" />
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              {table !== null && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-coral-soft px-3 py-1 text-sm font-bold text-coral-text">
+                  <ConciergeBell aria-hidden="true" className="size-4 text-coral-bright" strokeWidth={2.2} />
+                  Table {table}
+                </span>
+              )}
+              <p className="min-w-0 text-xs break-words text-muted sm:text-sm">
+                <MapPin aria-hidden="true" className="mr-1 inline-block size-3.5 align-[-0.15em] text-coral-bright" />
+                {config.address}
+              </p>
+            </div>
+            <Tagline tagline={config.tagline} className="mt-1.5 text-left text-[11px] text-muted sm:text-xs" />
+          </div>
+
+          <button
+            type="button"
+            aria-label="Restaurant info"
+            aria-expanded={infoOpen}
+            onClick={() => setInfoOpen(true)}
+            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-2xl bg-card text-coral shadow-card transition-transform duration-150 hover:bg-coral-soft active:scale-95"
+          >
+            <Menu aria-hidden="true" className="size-5" strokeWidth={2.4} />
+          </button>
+        </div>
+      </header>
+
+      <BottomSheet open={infoOpen} onClose={() => setInfoOpen(false)} title={config.name}>
+        <div className="space-y-3 rounded-2xl bg-card p-4 text-sm text-ink shadow-card">
+          <p className="flex items-start gap-2.5">
+            <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-coral" />
+            <span>{config.address}</span>
+          </p>
+          {table !== null && (
+            <p className="flex items-center gap-2.5 font-semibold text-coral-text">
+              <ConciergeBell aria-hidden="true" className="size-4 shrink-0 text-coral-bright" />
+              Ordering for Table {table}
+            </p>
+          )}
+          <p className="text-muted">{config.tagline}</p>
         </div>
 
-        <h1 className="mt-3 font-serif text-4xl leading-[1.05] font-semibold tracking-tight break-words text-paper sm:text-5xl">
-          {config.name}
-        </h1>
-
-        <OrnamentRule className="mx-auto mt-3 w-44 text-brass" />
-
-        <Tagline tagline={config.tagline} className="mt-3 text-brass-light" />
-
-        {/* Pin is inline so it stays next to the first word when the centred address wraps. */}
-        <p className="mt-3 text-sm break-words text-paper/80">
-          <MapPin aria-hidden="true" className="mr-1.5 inline-block size-4 align-[-0.2em] text-brass" />
-          {config.address}
-        </p>
-
-        {table !== null && (
-          <p className="mt-4 flex justify-center">
-            <span className="eyebrow inline-flex items-center rounded-full border border-brass-light/70 bg-pine/60 px-4 py-1.5 text-brass-light">
-              Table {table}
-            </span>
-          </p>
-        )}
-      </div>
-      <RidgeDivider className="-mb-px block h-8 w-full text-paper sm:h-12" />
-    </header>
+        <div className="mt-4 grid gap-2.5">
+          <a
+            href={`tel:${config.contactPhone}`}
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-coral px-5 text-sm font-bold text-white shadow-card transition-colors hover:bg-coral-hover"
+          >
+            <Phone aria-hidden="true" className="size-4" />
+            Call {config.contactPhone}
+          </a>
+          <a
+            href={`https://wa.me/${config.whatsappNumber}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-coral bg-card px-5 text-sm font-bold text-coral transition-colors hover:bg-coral-soft"
+          >
+            <MessageCircle aria-hidden="true" className="size-4" />
+            Chat on WhatsApp
+          </a>
+        </div>
+      </BottomSheet>
+    </>
   );
 }
