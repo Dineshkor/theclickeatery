@@ -46,6 +46,7 @@ export default function OrderSentPage() {
   if (lastOrder === null) return <Navigate to="/" replace />;
 
   const whatsappUrl = lastOrder.whatsappUrl;
+  const sent = lastOrder.summary ?? summary;
   const shownNumber = displayNumber(config.whatsappNumber);
 
   function handleResend() {
@@ -112,10 +113,10 @@ export default function OrderSentPage() {
             )}
             <span className="ml-auto flex flex-col items-end leading-tight">
               <span className="text-xs font-medium text-muted tabular-nums">
-                {itemCountLabel(summary.itemCount)}
+                {itemCountLabel(sent.itemCount)}
               </span>
               <span className="text-xl font-bold text-coral tabular-nums">
-                {formatINR(summary.orderTotal)}
+                {formatINR(sent.orderTotal)}
               </span>
             </span>
           </div>
@@ -128,7 +129,7 @@ export default function OrderSentPage() {
         style={delay(120)}
       >
         <h2 className="mb-3 text-base font-bold text-ink">Your order</h2>
-        <OrderSummary summary={summary} />
+        <OrderSummary summary={sent} />
       </section>
 
       <div className={`mt-6 flex flex-col gap-2.5 sm:flex-row ${fadeUp}`} style={delay(180)}>

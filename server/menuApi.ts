@@ -50,6 +50,7 @@ const ACTIONS = [
   'add-dish',
   'add-category',
   'set-photo',
+  'set-price',
   'delete-dish',
   'delete-category',
 ];
@@ -166,11 +167,15 @@ const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 async function snapshot(store: MenuStore): Promise<LiveMenu> {
   const [hidden, entries] = await Promise.all([store.list(), store.listEntries()]);
-  const menu: LiveMenu = { hidden, categories: [], dishes: [] };
+  const menu: LiveMenu = { hidden, categories: [], dishes: [], prices: {} };
   for (const raw of entries) {
     const { kind, ...entry } = JSON.parse(raw) as { kind: string };
     if (kind === 'category') menu.categories.push(entry as CustomCategory);
     else if (kind === 'dish') menu.dishes.push(entry as CustomDish);
+    else if (kind === 'price') {
+      const { key, price } = entry as { key: string; price: number };
+      menu.prices[key] = price;
+    }
   }
   return menu;
 }
@@ -200,6 +205,15 @@ async function savePhoto(store: MenuStore, data: string): Promise<string> {
 
 type Input = Record<string, unknown>;
 
+const isPrice = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= PRICE_MAX;
+
+/** A price of null puts the dish back to the price it had in the menu. */
+interface PriceChange {
+  variantId?: string;
+  price: number | null;
+}
+
 /** Makes one change for a signed-in owner. Returns an error response, or null when it is done. */
 async function apply(store: MenuStore, action: string, input: Input): Promise<Response | null> {
   const bad = () => json(400, { error: 'bad_request' });
@@ -226,10 +240,7 @@ async function apply(store: MenuStore, action: string, input: Input): Promise<Re
       description === null ||
       newCategory === null ||
       photoData === null ||
-      typeof price !== 'number' ||
-      !Number.isInteger(price) ||
-      price < 1 ||
-      price > PRICE_MAX ||
+      !isPrice(price) ||
       (dietary !== 'veg' && dietary !== 'non-veg') ||
       (newCategory === undefined && !isId(categoryId)) ||
       (subcategoryId !== undefined && !isId(subcategoryId))
@@ -265,11 +276,27 @@ async function apply(store: MenuStore, action: string, input: Input): Promise<Re
     if (!dish || data === null) return bad();
     await saveDish(store, { ...dish, photo: await savePhoto(store, data) });
     if (dish.photo) await store.removePhoto(dish.photo);
+  } else if (action === 'set-price') {
+    const { itemId, changes } = input;
+    const isChange = (value: unknown): value is PriceChange => {
+      if (typeof value !== 'object' || value === null) return false;
+      const { variantId, price } = value as Input;
+      return (variantId === undefined || isId(variantId)) && (price === null || isPrice(price));
+    };
+    if (!isId(itemId) || !Array.isArray(changes) || changes.length > 20 || !changes.every(isChange)) {
+      return bad();
+    }
+    for (const { variantId, price } of changes) {
+      const key = variantId === undefined ? itemId : `${itemId}/${variantId}`;
+      if (price === null) await store.removeEntry(`price:${key}`);
+      else await store.putEntry(`price:${key}`, JSON.stringify({ kind: 'price', key, price }));
+    }
   } else if (action === 'delete-dish') {
     const { dishes } = await snapshot(store);
     const dish = dishes.find((d) => d.id === input.itemId);
     if (!dish) return bad();
     await store.removeEntry(dish.id);
+    await store.removeEntry(`price:${dish.id}`);
     await store.setHidden(dish.id, false);
     if (dish.photo) await store.removePhoto(dish.photo);
   } else if (action === 'delete-category') {
@@ -298,7 +325,7 @@ async function photoResponse(store: MenuStore, id: string): Promise<Response> {
 }
 
 /**
- * GET returns { hidden, categories, dishes }, which the customer menu reads.
+ * GET returns { hidden, categories, dishes, prices }, which the customer menu reads.
  * GET ?photo=<id> returns that dish photo.
  * POST takes { action, pin, ... }:
  *   status                              -> { pinSet } (no PIN needed)
@@ -308,6 +335,7 @@ async function photoResponse(store: MenuStore, id: string): Promise<Response> {
  *   add-dish { name, price, dietary, description?, photo?, categoryId, subcategoryId? | newCategory }
  *   set-photo { itemId, photo }         added dishes only; photo is a JPEG data URL
  *   add-category { name }
+ *   set-price { itemId, changes: [{ variantId?, price | null }] }
  *   delete-dish { itemId }              added dishes only
  *   delete-category { categoryId }      added, empty categories only
  * Everything but status returns the same data as GET.

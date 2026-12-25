@@ -104,7 +104,7 @@ export default function CheckoutPage() {
       }
     }
 
-    setLastOrder({ reference, whatsappUrl: url });
+    setLastOrder({ reference, whatsappUrl: url, summary });
     navigate('/order-sent');
   }
 

@@ -25,4 +25,6 @@ export interface LiveMenu {
   hidden: string[];
   categories: CustomCategory[];
   dishes: CustomDish[];
+  /** Prices changed from /admin, keyed by `itemId`, or `itemId/variantId` for a priced variant. */
+  prices: Record<string, number>;
 }

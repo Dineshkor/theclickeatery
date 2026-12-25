@@ -1,10 +1,10 @@
-// Combines the menu in the config file with the dishes and categories added from /admin.
+// Combines the menu in the config file with the dishes, categories and prices set from /admin.
 // Pure TypeScript: no React or DOM imports.
 
 import type { CustomCategory, CustomDish, LiveMenu } from './customTypes';
 import type { Category, MenuItem } from './types';
 
-export const EMPTY_LIVE_MENU: LiveMenu = { hidden: [], categories: [], dishes: [] };
+export const EMPTY_LIVE_MENU: LiveMenu = { hidden: [], categories: [], dishes: [], prices: {} };
 
 type Unknown = Record<string, unknown>;
 
@@ -33,6 +33,13 @@ export function parseLiveMenu(value: unknown): LiveMenu | null {
     hidden: value.hidden.filter((id): id is string => typeof id === 'string'),
     categories: Array.isArray(value.categories) ? value.categories.filter(isCategory) : [],
     dishes: Array.isArray(value.dishes) ? value.dishes.filter(isDish) : [],
+    prices: isObject(value.prices)
+      ? Object.fromEntries(
+          Object.entries(value.prices).filter(
+            (entry): entry is [string, number] => Number.isInteger(entry[1]) && (entry[1] as number) >= 0,
+          ),
+        )
+      : {},
   };
 }
 
@@ -51,12 +58,34 @@ function toItem(dish: CustomDish, neighbour: MenuItem | undefined): MenuItem {
   };
 }
 
+/** The menu with the prices changed from /admin applied. The input is never mutated. */
+function withPrices(menu: Category[], prices: Record<string, number>): Category[] {
+  if (Object.keys(prices).length === 0) return menu;
+
+  const reprice = (item: MenuItem): MenuItem => ({
+    ...item,
+    basePrice: item.basePrice === undefined ? undefined : (prices[item.id] ?? item.basePrice),
+    variants: item.variants?.map((variant) =>
+      variant.price === undefined
+        ? variant
+        : { ...variant, price: prices[`${item.id}/${variant.id}`] ?? variant.price },
+    ),
+  });
+
+  return menu.map((category) => ({
+    ...category,
+    items: category.items?.map(reprice),
+    subcategories: category.subcategories?.map((sub) => ({ ...sub, items: sub.items.map(reprice) })),
+  }));
+}
+
 /**
- * The config menu followed by the added categories, with added dishes at the end of their group.
- * A new category with no dishes yet is kept, with an empty list. The input is never mutated.
+ * The config menu followed by the added categories, with added dishes at the end of their group
+ * and changed prices applied. A new category with no dishes yet is kept, with an empty list.
+ * The input is never mutated.
  */
-export function mergeMenu(base: Category[], { categories, dishes }: LiveMenu): Category[] {
-  if (categories.length === 0 && dishes.length === 0) return base;
+export function mergeMenu(base: Category[], { categories, dishes, prices }: LiveMenu): Category[] {
+  if (categories.length === 0 && dishes.length === 0) return withPrices(base, prices);
 
   const oldestFirst = (a: { createdAt: number }, b: { createdAt: number }) => a.createdAt - b.createdAt;
   const menu: Category[] = [
@@ -80,5 +109,5 @@ export function mergeMenu(base: Category[], { categories, dishes }: LiveMenu): C
     items.push(toItem(dish, items[0]));
   }
 
-  return menu;
+  return withPrices(menu, prices);
 }

@@ -1,8 +1,9 @@
-// The "Add dish" and "Add category" forms on the staff page.
+// The "Add dish", "Add category" and "Edit price" forms on the staff page.
 
 import { useId, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Camera } from 'lucide-react';
-import type { Category } from '../domain/types';
+import { formatINR } from '../domain/pricing';
+import type { Category, MenuItem } from '../domain/types';
 import { PHOTO_ERROR, resizePhoto } from './resizePhoto';
 
 const fieldClass = 'mt-1.5 block min-h-12 w-full rounded-2xl border border-line bg-card px-4 text-base text-ink';
@@ -226,6 +227,77 @@ export function AddDishForm({ menu, save }: { menu: Category[]; save: Save }) {
         </div>
       </div>
       <Footer error={error} saving={saving || preparing} label="Save dish" />
+    </form>
+  );
+}
+
+/** `original` is the same dish at its menu price, before any change from this page. */
+export function EditPriceForm({ item, original, save }: { item: MenuItem; original: MenuItem; save: Save }) {
+  const id = useId();
+  const variants = item.variants ?? [];
+  // A dish has either one price, or a price for each variant (such as Veg and Chicken).
+  const fields =
+    variants.length > 0 && variants.every((v) => v.price !== undefined)
+      ? variants.map((v) => ({
+          variantId: v.id as string | undefined,
+          label: `${v.name} price (₹)`,
+          current: v.price!,
+          menuPrice: original.variants?.find((o) => o.id === v.id)?.price ?? v.price!,
+        }))
+      : [
+          {
+            variantId: undefined,
+            label: 'Price (₹)',
+            current: item.basePrice ?? 0,
+            menuPrice: original.basePrice ?? 0,
+          },
+        ];
+  const [values, setValues] = useState(() => fields.map((f) => String(f.current)));
+  const { error, setError, saving, submit } = useSave(save);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const amounts = values.map(Number);
+    if (values.some((v) => !/^\d+$/.test(v)) || amounts.some((a) => a < 1 || a > 100000)) {
+      return setError('Enter the price in rupees.');
+    }
+    void submit(
+      {
+        action: 'set-price',
+        itemId: item.id,
+        changes: fields.map(({ variantId, menuPrice }, i) => ({
+          variantId,
+          price: amounts[i] === menuPrice ? null : amounts[i],
+        })),
+      },
+      `Price saved for ${item.name}. Customers see it within about 20 seconds.`,
+    );
+  }
+
+  return (
+    <form noValidate onSubmit={handleSubmit} className="space-y-4">
+      {fields.map((field, i) => (
+        <div key={field.label}>
+          <label htmlFor={`${id}-${i}`} className={labelClass}>
+            {field.label}
+          </label>
+          <input
+            id={`${id}-${i}`}
+            inputMode="numeric"
+            maxLength={6}
+            value={values[i]}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, '');
+              setValues((previous) => previous.map((v, j) => (j === i ? digits : v)));
+            }}
+            className={fieldClass}
+          />
+          {field.current !== field.menuPrice && (
+            <p className="mt-1 text-xs text-muted">Menu price: {formatINR(field.menuPrice)}</p>
+          )}
+        </div>
+      ))}
+      <Footer error={error} saving={saving} label="Save price" />
     </form>
   );
 }

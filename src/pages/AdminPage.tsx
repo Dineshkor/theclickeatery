@@ -1,9 +1,9 @@
-// Staff page at /admin: switch dishes off and on, and add dishes or categories.
+// Staff page at /admin: switch dishes off and on, change prices, and add dishes or categories.
 // Not linked from any customer screen. The PIN is checked on the server.
 
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Plus, Search } from 'lucide-react';
-import { AddCategoryForm, AddDishForm, type Save } from '../components/AdminForms';
+import { AddCategoryForm, AddDishForm, EditPriceForm, type Save } from '../components/AdminForms';
 import BottomSheet from '../components/BottomSheet';
 import DishImage from '../components/DishImage';
 import { PHOTO_ERROR, resizePhoto } from '../components/resizePhoto';
@@ -91,24 +91,39 @@ function PinField({ label, value, onChange }: { label: string; value: string; on
 const headerButton =
   'flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-coral bg-card px-3 text-sm font-bold text-coral hover:bg-coral-soft';
 
+/** "₹80", or "Veg ₹130 · Chicken ₹170" for a dish priced per variant. */
+function priceText(item: MenuItem): string {
+  const variants = item.variants ?? [];
+  return variants.length > 0 && variants.every((v) => v.price !== undefined)
+    ? variants.map((v) => `${v.name} ${formatINR(v.price!)}`).join(' · ')
+    : formatINR(item.basePrice ?? 0);
+}
+
 function DishSwitch({
   item,
+  menuPrice,
   available,
   busy,
   onToggle,
+  onEditPrice,
   added,
 }: {
   item: MenuItem;
+  /** The price before it was changed from this page. */
+  menuPrice: string;
   available: boolean;
   busy: boolean;
   onToggle: () => void;
+  onEditPrice: () => void;
   /** Given only for dishes added from this page. */
   added?: { uploading: boolean; onPhoto: (file: File) => void; onDelete: () => void };
 }) {
   return (
     <li className="px-3 py-2">
-      <div className="flex items-center gap-3">
-        <span className={`size-12 shrink-0 overflow-hidden rounded-xl bg-paper-deep ${available ? '' : 'grayscale'}`}>
+      <div className="flex items-center gap-2 min-[360px]:gap-3">
+        <span
+          className={`size-10 shrink-0 overflow-hidden rounded-xl bg-paper-deep min-[360px]:size-12 ${available ? '' : 'grayscale'}`}
+        >
           <DishImage src={item.image} alt="" iconClassName="size-5" />
         </span>
         <span className="min-w-0 flex-1 text-sm font-semibold break-words text-ink">{item.name}</span>
@@ -134,10 +149,22 @@ function DishSwitch({
           </span>
         </button>
       </div>
-      {added && (
-        <div className="flex flex-wrap items-center gap-x-3 pl-15 text-xs">
-          <span className="font-medium text-muted tabular-nums">{formatINR(item.basePrice ?? 0)}</span>
-          <label className="flex min-h-11 cursor-pointer items-center rounded-lg px-1 font-bold text-coral underline focus-within:ring-2 focus-within:ring-coral">
+      <div className="flex flex-wrap items-center gap-x-3 pl-12 text-xs min-[360px]:pl-15">
+        <span className="font-medium text-muted tabular-nums">
+          {priceText(item)}
+          {priceText(item) !== menuPrice && <span className="ml-1 text-coral-text">(was {menuPrice})</span>}
+        </span>
+        <button
+          type="button"
+          aria-label={`Edit price of ${item.name}`}
+          onClick={onEditPrice}
+          className="min-h-11 cursor-pointer px-1 font-bold text-coral underline"
+        >
+          Edit price
+        </button>
+        {added && (
+          <>
+            <label className="flex min-h-11 cursor-pointer items-center rounded-lg px-1 font-bold text-coral underline focus-within:ring-2 focus-within:ring-coral">
             {added.uploading ? 'Uploading…' : item.image ? 'Change photo' : 'Add photo'}
             <input
               type="file"
@@ -160,8 +187,9 @@ function DishSwitch({
           >
             Delete
           </button>
-        </div>
-      )}
+          </>
+        )}
+      </div>
     </li>
   );
 }
@@ -176,6 +204,7 @@ export default function AdminPage() {
   const [repeat, setRepeat] = useState('');
   const [live, setLive] = useState<LiveMenu>(EMPTY_LIVE_MENU);
   const [adding, setAdding] = useState<'dish' | 'category' | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const [uploading, setUploading] = useState<ReadonlySet<string>>(new Set());
@@ -248,6 +277,7 @@ export default function AdminPage() {
     setPin('');
     setLive(EMPTY_LIVE_MENU);
     setAdding(null);
+    setEditing(null);
     setNotice('');
     setError('');
     setScreen('sign-in');
@@ -290,6 +320,7 @@ export default function AdminPage() {
     if (!result.ok) return result.message;
     setLive(result.menu);
     setAdding(null);
+    setEditing(null);
     setNotice(done);
     return null;
   };
@@ -353,7 +384,10 @@ export default function AdminPage() {
     );
   }
 
-  const ids = [...buildMenuIndex(menu).keys()];
+  const index = buildMenuIndex(menu);
+  const originals = buildMenuIndex(mergeMenu(config.menu, { ...live, prices: {} }));
+  const editingItem = editing === null ? undefined : index.get(editing);
+  const ids = [...index.keys()];
   const hiddenCount = ids.filter((id) => hidden.has(id)).length;
   const onlyHidden: Category[] = hiddenOnly
     ? withoutHidden(menu, new Set(ids.filter((id) => !hidden.has(id))))
@@ -373,7 +407,7 @@ export default function AdminPage() {
         </button>
       </div>
       <p className="mt-1 text-sm text-muted">
-        Switch a dish off to hide it from customers. Changes save straight away.
+        Switch a dish off to hide it, or edit its price. Changes save straight away.
       </p>
 
       <div className="mt-4 flex gap-2">
@@ -466,9 +500,11 @@ export default function AdminPage() {
                     <DishSwitch
                       key={item.id}
                       item={item}
+                      menuPrice={priceText(originals.get(item.id) ?? item)}
                       available={!hidden.has(item.id)}
                       busy={busy.has(item.id)}
                       onToggle={() => void toggle(item)}
+                      onEditPrice={() => setEditing(item.id)}
                       added={
                         addedDishes.has(item.id)
                           ? {
@@ -494,6 +530,20 @@ export default function AdminPage() {
       >
         {adding === 'dish' && <AddDishForm menu={menu} save={save} />}
         {adding === 'category' && <AddCategoryForm menu={menu} save={save} />}
+      </BottomSheet>
+      <BottomSheet
+        open={editingItem !== undefined}
+        onClose={() => setEditing(null)}
+        title={editingItem?.name ?? ''}
+      >
+        {editingItem && (
+          <EditPriceForm
+            key={editingItem.id}
+            item={editingItem}
+            original={originals.get(editingItem.id) ?? editingItem}
+            save={save}
+          />
+        )}
       </BottomSheet>
     </main>
   );

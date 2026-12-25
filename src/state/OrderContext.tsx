@@ -40,6 +40,8 @@ export interface CustomerForm {
 export interface LastOrder {
   reference: string;
   whatsappUrl: string;
+  /** The order as it was sent, so a later price change doesn't alter the confirmation screen. */
+  summary?: CartSummary;
 }
 
 export interface OrderContextValue {
@@ -115,14 +117,33 @@ function parseDishNotes(raw: string | null): Record<string, string> {
   }
 }
 
+function isSummary(value: unknown): value is CartSummary {
+  if (typeof value !== 'object' || value === null) return false;
+  const { lines, itemCount, orderTotal } = value as Record<string, unknown>;
+  return (
+    typeof itemCount === 'number' &&
+    typeof orderTotal === 'number' &&
+    Array.isArray(lines) &&
+    lines.every(
+      (line) =>
+        typeof line?.key === 'string' &&
+        typeof line.itemName === 'string' &&
+        Array.isArray(line.addOnNames) &&
+        typeof line.quantity === 'number' &&
+        typeof line.unitPrice === 'number' &&
+        typeof line.lineTotal === 'number',
+    )
+  );
+}
+
 function parseLastOrder(raw: string | null): LastOrder | null {
   if (raw === null) return null;
   try {
     const value: unknown = JSON.parse(raw);
     if (typeof value !== 'object' || value === null) return null;
-    const { reference, whatsappUrl } = value as Record<string, unknown>;
+    const { reference, whatsappUrl, summary } = value as Record<string, unknown>;
     if (typeof reference !== 'string' || typeof whatsappUrl !== 'string') return null;
-    return { reference, whatsappUrl };
+    return isSummary(summary) ? { reference, whatsappUrl, summary } : { reference, whatsappUrl };
   } catch {
     return null;
   }
@@ -238,7 +259,7 @@ export function OrderProvider({
   }, []);
 
   const setLastOrder = useCallback((order: LastOrder | null) => {
-    setLastOrderState(order === null ? null : { reference: order.reference, whatsappUrl: order.whatsappUrl });
+    setLastOrderState(order === null ? null : { ...order });
   }, []);
 
   const addItem = useCallback(

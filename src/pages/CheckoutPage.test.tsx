@@ -182,7 +182,7 @@ describe('CheckoutPage place order', () => {
     expect(screen.getByRole('heading', { name: 'Order sent stub' })).toBeInTheDocument();
 
     const stored = JSON.parse(sessionStorage.getItem(LAST_ORDER_STORAGE_KEY) ?? 'null');
-    expect(stored).toEqual({ reference: message.match(REFERENCE_PATTERN)?.[0], whatsappUrl: url });
+    expect(stored).toMatchObject({ reference: message.match(REFERENCE_PATTERN)?.[0], whatsappUrl: url });
 
     // The cart is kept until "Start new order" (Req 7.5).
     const cart = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) ?? 'null');
