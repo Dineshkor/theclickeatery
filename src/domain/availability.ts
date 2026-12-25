@@ -5,11 +5,9 @@ import type { Category, MenuItem } from './types';
 
 /**
  * The menu without the hidden dishes. Subcategories and categories left with no dishes
- * are dropped. The input is never mutated.
+ * are dropped, including a new category that has none yet. The input is never mutated.
  */
 export function withoutHidden(menu: Category[], hidden: ReadonlySet<string>): Category[] {
-  if (hidden.size === 0) return menu;
-
   const visible = (item: MenuItem) => !hidden.has(item.id);
   const result: Category[] = [];
 

@@ -9,6 +9,8 @@ import { createMenuHandler, type MenuStore, type StoredPin } from './menuApi.ts'
 
 interface Saved {
   hidden: string[];
+  entries: Record<string, string>;
+  photos: Record<string, string>;
   pin: StoredPin | null;
 }
 
@@ -18,9 +20,14 @@ function createFileStore(path: string): MenuStore {
   function read(): Saved {
     try {
       const value = JSON.parse(readFileSync(path, 'utf8')) as Partial<Saved>;
-      return { hidden: Array.isArray(value.hidden) ? value.hidden : [], pin: value.pin ?? null };
+      return {
+        hidden: Array.isArray(value.hidden) ? value.hidden : [],
+        entries: value.entries ?? {},
+        photos: value.photos ?? {},
+        pin: value.pin ?? null,
+      };
     } catch {
-      return { hidden: [], pin: null };
+      return { hidden: [], entries: {}, photos: {}, pin: null };
     }
   }
 
@@ -49,6 +56,30 @@ function createFileStore(path: string): MenuStore {
       else ids.delete(itemId);
       write({ ...saved, hidden: [...ids] });
     },
+    async listEntries() {
+      return Object.values(read().entries);
+    },
+    async putEntry(id, value) {
+      const saved = read();
+      write({ ...saved, entries: { ...saved.entries, [id]: value } });
+    },
+    async removeEntry(id) {
+      const saved = read();
+      delete saved.entries[id];
+      write(saved);
+    },
+    async getPhoto(id) {
+      return read().photos[id] ?? null;
+    },
+    async putPhoto(id, data) {
+      const saved = read();
+      write({ ...saved, photos: { ...saved.photos, [id]: data } });
+    },
+    async removePhoto(id) {
+      const saved = read();
+      delete saved.photos[id];
+      write(saved);
+    },
     async getPin() {
       return read().pin;
     },
@@ -76,14 +107,14 @@ export function devMenuApi(): Plugin {
     for await (const chunk of req) chunks.push(chunk as Buffer);
     const method = req.method ?? 'GET';
     const response = await handle(
-      new Request('http://localhost/api/menu', {
+      new Request(`http://localhost${req.url}`, {
         method,
         body: method === 'POST' ? Buffer.concat(chunks).toString('utf8') : undefined,
       }),
     );
     res.statusCode = response.status;
     response.headers.forEach((value, key) => res.setHeader(key, value));
-    res.end(await response.text());
+    res.end(Buffer.from(await response.arrayBuffer()));
   }
 
   return {

@@ -8,6 +8,7 @@ import {
   useEffect,
   useMemo,
   useReducer,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -15,12 +16,13 @@ import restaurant from '../config/restaurant';
 import { withoutHidden } from '../domain/availability';
 import { cartReducer } from '../domain/cart';
 import { clampText, NAME_MAX, NOTES_MAX } from '../domain/customer';
+import { mergeMenu } from '../domain/customMenu';
 import { buildMenuIndex } from '../domain/menu';
 import { summarizeCart } from '../domain/pricing';
 import { CART_STORAGE_KEY, restoreCart, serializeCart } from '../domain/storage';
 import { resolveTable } from '../domain/table';
 import type { CartLine, CartSummary, Category, MenuItem, RestaurantConfig, Selection } from '../domain/types';
-import { useHiddenDishes } from './useHiddenDishes';
+import { useLiveMenu } from './useLiveMenu';
 
 export const LAST_ORDER_STORAGE_KEY = 'clickeatery.lastOrder.v1';
 export const DISH_NOTES_STORAGE_KEY = 'clickeatery.dishNotes.v1';
@@ -43,9 +45,9 @@ export interface LastOrder {
 export interface OrderContextValue {
   config: RestaurantConfig;
   menuIndex: Map<string, MenuItem>;
-  /** The menu customers can order from: config.menu without the dishes staff have hidden. */
+  /** The menu customers can order from: config plus added dishes, without the hidden ones. */
   availableMenu: Category[];
-  /** Names of hidden dishes that were removed from this cart, for the customer notice. */
+  /** Names of hidden or deleted dishes removed from this cart, for the customer notice. */
   removedDishes: string[];
   removeUnavailable(): void;
   dismissRemovedDishes(): void;
@@ -147,7 +149,15 @@ export function OrderProvider({
   config?: RestaurantConfig;
   now?: () => number;
 }) {
-  const menuIndex = useMemo(() => buildMenuIndex(config.menu), [config.menu]);
+  const live = useLiveMenu();
+  const menu = useMemo(() => mergeMenu(config.menu, live), [config.menu, live]);
+  // Dishes seen during this visit stay in the index, so one the owner has just deleted still
+  // has a name for the notice, and an order already sent keeps its lines.
+  const seenDishes = useRef(new Map<string, MenuItem>());
+  const menuIndex = useMemo(() => {
+    for (const [id, item] of buildMenuIndex(menu)) seenDishes.current.set(id, item);
+    return new Map(seenDishes.current);
+  }, [menu]);
 
   // Computed once on first render (Req 1.2, 1.3, 5.11 to 5.14).
   const [initial] = useState(() => {
@@ -165,19 +175,19 @@ export function OrderProvider({
     parseLastOrder(readStorage('sessionStorage', LAST_ORDER_STORAGE_KEY)),
   );
 
-  const hiddenIds = useHiddenDishes();
-  const availableMenu = useMemo(() => withoutHidden(config.menu, hiddenIds), [config.menu, hiddenIds]);
+  const availableMenu = useMemo(() => withoutHidden(menu, new Set(live.hidden)), [menu, live.hidden]);
   const [removedDishes, setRemovedDishes] = useState<string[]>([]);
 
   // Called by the screens where an order can still change, not by the order-sent screen,
   // so the summary of an order already sent stays as it was.
   const removeUnavailable = useCallback(() => {
-    const gone = lines.filter((line) => hiddenIds.has(line.itemId));
+    const available = buildMenuIndex(availableMenu);
+    const gone = lines.filter((line) => !available.has(line.itemId));
     if (gone.length === 0) return;
     const names = gone.map((line) => menuIndex.get(line.itemId)?.name ?? line.itemId);
     setRemovedDishes((previous) => [...new Set([...previous, ...names])]);
     for (const line of gone) dispatch({ type: 'remove', key: line.key });
-  }, [lines, hiddenIds, menuIndex]);
+  }, [lines, availableMenu, menuIndex]);
 
   const dismissRemovedDishes = useCallback(() => setRemovedDishes([]), []);
 

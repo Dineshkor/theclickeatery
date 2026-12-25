@@ -12,9 +12,18 @@ A menu and ordering website for The Click Eatery.
 
 There is no payment. The site is hosted on Vercel. One small server function and a free storage add-on remember which dishes the staff have switched off.
 
-## Admin page: switch dishes off and on
+## Admin page: switch dishes off and on, and add new ones
 
 When a dish runs out, staff open `https://<your-site>/admin` and switch it off. It disappears from the customer menu without any push or redeploy. A menu that is already open updates within about 20 seconds. If it was in a customer's cart, it is removed and the customer is told.
+
+The same page adds to the menu, again with no push:
+
+- **Add dish:** name, price, category (an existing one or a new one), veg or non-veg, and an optional description and photo. An added dish has one price (no Veg/Chicken choice or extras).
+- **Photos:** take one with the phone or pick one from the gallery. It is cropped to a square from the middle, so keep the dish in the centre. Use **Add photo** or **Change photo** under an added dish to set it later.
+- **Add category:** customers see it once it has a dish.
+- **Delete:** dishes and empty categories added on this page can be deleted. To change one, delete it and add it again. Dishes from `src/config/restaurant.ts` can only be switched off.
+
+Added dishes are kept in the storage, not in `src/config/restaurant.ts`.
 
 ### One-time setup
 
@@ -212,7 +221,7 @@ src/
   state/                 OrderContext: cart, table, checkout form, saving the cart on the phone
   components/            Header, category bar, search, menu rows, options sheet, cart, steppers
   pages/                 Menu, Checkout, Order sent, QR generator (/qr), Admin (/admin)
-api/menu.ts              Server function: the hidden dishes and the staff PIN
+api/menu.ts              Server function: hidden dishes, added dishes and the staff PIN
 server/                  Its logic, and the local stand-in used by npm run dev
 scripts/
   validate-config.ts     Menu check that runs before every build
