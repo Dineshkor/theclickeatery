@@ -6,3 +6,4 @@ dist-ssr
 coverage
 .vercel
 .DS_Store
+.data

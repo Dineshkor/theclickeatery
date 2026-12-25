@@ -6,6 +6,7 @@ import { ConciergeBell, ShoppingBag } from 'lucide-react';
 import { useOrder } from '../state/OrderContext';
 import BottomSheet from './BottomSheet';
 import OrderSummary from './OrderSummary';
+import UnavailableNotice from './UnavailableNotice';
 
 export default function CartSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { summary, table } = useOrder();
@@ -43,6 +44,7 @@ export default function CartSheet({ open, onClose }: { open: boolean; onClose: (
           </span>
         </p>
       )}
+      <UnavailableNotice className="mb-4" />
       {isEmpty ? (
         <div className="flex flex-col items-center py-8 text-center">
           <span

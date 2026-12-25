@@ -12,13 +12,15 @@ import {
   type ReactNode,
 } from 'react';
 import restaurant from '../config/restaurant';
+import { withoutHidden } from '../domain/availability';
 import { cartReducer } from '../domain/cart';
 import { clampText, NAME_MAX, NOTES_MAX } from '../domain/customer';
 import { buildMenuIndex } from '../domain/menu';
 import { summarizeCart } from '../domain/pricing';
 import { CART_STORAGE_KEY, restoreCart, serializeCart } from '../domain/storage';
 import { resolveTable } from '../domain/table';
-import type { CartLine, CartSummary, MenuItem, RestaurantConfig, Selection } from '../domain/types';
+import type { CartLine, CartSummary, Category, MenuItem, RestaurantConfig, Selection } from '../domain/types';
+import { useHiddenDishes } from './useHiddenDishes';
 
 export const LAST_ORDER_STORAGE_KEY = 'clickeatery.lastOrder.v1';
 export const DISH_NOTES_STORAGE_KEY = 'clickeatery.dishNotes.v1';
@@ -41,6 +43,12 @@ export interface LastOrder {
 export interface OrderContextValue {
   config: RestaurantConfig;
   menuIndex: Map<string, MenuItem>;
+  /** The menu customers can order from: config.menu without the dishes staff have hidden. */
+  availableMenu: Category[];
+  /** Names of hidden dishes that were removed from this cart, for the customer notice. */
+  removedDishes: string[];
+  removeUnavailable(): void;
+  dismissRemovedDishes(): void;
   lines: CartLine[];
   table: string | null;
   summary: CartSummary;
@@ -157,6 +165,22 @@ export function OrderProvider({
     parseLastOrder(readStorage('sessionStorage', LAST_ORDER_STORAGE_KEY)),
   );
 
+  const hiddenIds = useHiddenDishes();
+  const availableMenu = useMemo(() => withoutHidden(config.menu, hiddenIds), [config.menu, hiddenIds]);
+  const [removedDishes, setRemovedDishes] = useState<string[]>([]);
+
+  // Called by the screens where an order can still change, not by the order-sent screen,
+  // so the summary of an order already sent stays as it was.
+  const removeUnavailable = useCallback(() => {
+    const gone = lines.filter((line) => hiddenIds.has(line.itemId));
+    if (gone.length === 0) return;
+    const names = gone.map((line) => menuIndex.get(line.itemId)?.name ?? line.itemId);
+    setRemovedDishes((previous) => [...new Set([...previous, ...names])]);
+    for (const line of gone) dispatch({ type: 'remove', key: line.key });
+  }, [lines, hiddenIds, menuIndex]);
+
+  const dismissRemovedDishes = useCallback(() => setRemovedDishes([]), []);
+
   // Prune notes for any cart line that is no longer present.
   useEffect(() => {
     const activeKeys = new Set(lines.map((l) => l.key));
@@ -246,6 +270,10 @@ export function OrderProvider({
     () => ({
       config,
       menuIndex,
+      availableMenu,
+      removedDishes,
+      removeUnavailable,
+      dismissRemovedDishes,
       lines,
       table,
       summary,
@@ -265,6 +293,10 @@ export function OrderProvider({
     [
       config,
       menuIndex,
+      availableMenu,
+      removedDishes,
+      removeUnavailable,
+      dismissRemovedDishes,
       lines,
       table,
       summary,

@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { Navigate, useNavigate } from 'react-router';
 import { ChevronLeft, CircleAlert, ConciergeBell, MessageCircle } from 'lucide-react';
 import OrderSummary, { itemCountLabel } from '../components/OrderSummary';
+import UnavailableNotice from '../components/UnavailableNotice';
 import { NAME_MAX, NOTES_MAX, validatePhone } from '../domain/customer';
 import { buildOrderMessage, createOrderReference } from '../domain/order';
 import { formatINR } from '../domain/pricing';
@@ -26,8 +27,10 @@ function Optional() {
 const cardClass = 'rounded-3xl border border-line/70 bg-card p-5 shadow-card';
 
 export default function CheckoutPage() {
-  const { config, summary, table, customer, setCustomer, dishNotes, setLastOrder } = useOrder();
+  const { config, summary, table, customer, setCustomer, dishNotes, setLastOrder, removeUnavailable } =
+    useOrder();
   const navigate = useNavigate();
+  useEffect(() => removeUnavailable(), [removeUnavailable]);
 
   const nameId = useId();
   const phoneId = useId();
@@ -155,6 +158,7 @@ export default function CheckoutPage() {
       </header>
 
       <main className="mx-auto max-w-2xl px-4 pt-4">
+        <UnavailableNotice className="mb-4" />
         <form noValidate onSubmit={handleSubmit} onKeyDown={handleKeyDown}>
           {/* Order Items Card */}
           <section

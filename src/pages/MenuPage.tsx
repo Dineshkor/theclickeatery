@@ -11,6 +11,7 @@ import MenuSection from '../components/MenuSection';
 import OptionsSheet from '../components/OptionsSheet';
 import SearchBar from '../components/SearchBar';
 import Tagline from '../components/Tagline';
+import UnavailableNotice from '../components/UnavailableNotice';
 import { filterMenu } from '../domain/menu';
 import type { Category, MenuItem } from '../domain/types';
 import { useOrder } from '../state/OrderContext';
@@ -87,7 +88,8 @@ function toNavItems(categories: Category[]): CategoryNavItem[] {
 }
 
 export default function MenuPage() {
-  const { config } = useOrder();
+  const { config, availableMenu, removeUnavailable } = useOrder();
+  useEffect(() => removeUnavailable(), [removeUnavailable]);
   const [query, setQuery] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [dietary, setDietary] = useState<DietaryFilter>('all');
@@ -107,7 +109,7 @@ export default function MenuPage() {
     );
   }, [openCartRequested, navigate, location.pathname, location.search, location.hash]);
 
-  const searched = useMemo(() => filterMenu(config.menu, query), [config.menu, query]);
+  const searched = useMemo(() => filterMenu(availableMenu, query), [availableMenu, query]);
   const filtered = useMemo(
     () => applyExtraFilters(searched, dietary, price),
     [searched, dietary, price],
@@ -129,6 +131,7 @@ export default function MenuPage() {
       <Header />
 
       <div className="mx-auto w-full max-w-5xl px-4 pt-2 pb-1 sm:px-6">
+        <UnavailableNotice className="mb-2.5" />
         <SearchBar
           value={query}
           onChange={setQuery}

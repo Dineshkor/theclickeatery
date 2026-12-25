@@ -10,7 +10,27 @@ A menu and ordering website for The Click Eatery.
 4. They tap **Place order on WhatsApp**. WhatsApp opens with the order message already written, addressed to the restaurant's WhatsApp number.
 5. The customer must press **Send** in WhatsApp. The order is not sent until they do.
 
-There is no server, no database and no payment. The site is a set of static files hosted for free on Vercel.
+There is no payment. The site is hosted on Vercel. One small server function and a free storage add-on remember which dishes the staff have switched off.
+
+## Admin page: switch dishes off and on
+
+When a dish runs out, staff open `https://<your-site>/admin` and switch it off. It disappears from the customer menu without any push or redeploy. A menu that is already open updates within about 20 seconds. If it was in a customer's cart, it is removed and the customer is told.
+
+### One-time setup
+
+1. In Vercel, open the project, go to **Storage**, add **Upstash Redis** on the free plan and connect it to the project. Keep the default variable names.
+2. Push your code. If you pushed before connecting the storage, redeploy the project once.
+3. Open `/admin` straight away and choose a 6-digit PIN. The first person to open the page sets it, so do not leave this for later.
+
+Until the storage is connected, ordering works as before and every dish is shown.
+
+### Good to know
+
+- The PIN is stored scrambled in the storage, not in the code.
+- After 10 wrong tries, that device waits 15 minutes. After 100 wrong tries in a day from all devices together, sign-in is locked for up to 24 hours.
+- **Forgot the PIN:** in the storage's data browser, delete the key `clickeatery:admin-pin`, then open `/admin` and choose a new one.
+- A daily automatic request (see `vercel.json`) keeps the free storage in use, because Upstash deletes free databases that get no requests for about 30 days.
+- `npm run dev` uses a local file, `.data/menu.json`, instead of the online storage. Delete it to start again.
 
 ## Requirements
 
@@ -191,10 +211,12 @@ src/
   domain/                Business rules: prices, cart, search, table numbers, order message, WhatsApp link
   state/                 OrderContext: cart, table, checkout form, saving the cart on the phone
   components/            Header, category bar, search, menu rows, options sheet, cart, steppers
-  pages/                 Menu, Checkout, Order sent, QR generator (/qr)
+  pages/                 Menu, Checkout, Order sent, QR generator (/qr), Admin (/admin)
+api/menu.ts              Server function: the hidden dishes and the staff PIN
+server/                  Its logic, and the local stand-in used by npm run dev
 scripts/
   validate-config.ts     Menu check that runs before every build
-vercel.json              Sends every path to index.html
+vercel.json              Sends page paths to index.html, and runs the daily storage request
 ```
 
 ## Pre-launch checklist
@@ -213,4 +235,4 @@ vercel.json              Sends every path to index.html
 - The customer must tap **Send** in WhatsApp. If they don't, the restaurant receives nothing. The confirmation screen tells them this and has a **Resend on WhatsApp** button.
 - Orders are not stored anywhere except the restaurant's WhatsApp chat. There is no order history or kitchen screen.
 - There is no online payment. Customers pay at the restaurant.
-- Sending orders automatically, without the customer tapping Send, would need the paid WhatsApp Business API and a server. This project has neither.
+- Sending orders automatically, without the customer tapping Send, would need the paid WhatsApp Business API. This project does not use it.

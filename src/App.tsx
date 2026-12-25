@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router';
+import AdminPage from './pages/AdminPage.tsx';
 import MenuPage from './pages/MenuPage.tsx';
 import CheckoutPage from './pages/CheckoutPage.tsx';
 import OrderSentPage from './pages/OrderSentPage.tsx';
@@ -11,6 +12,7 @@ export default function App() {
       <Route path="/checkout" element={<CheckoutPage />} />
       <Route path="/order-sent" element={<OrderSentPage />} />
       <Route path="/qr" element={<QrGeneratorPage />} />
+      <Route path="/admin" element={<AdminPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
